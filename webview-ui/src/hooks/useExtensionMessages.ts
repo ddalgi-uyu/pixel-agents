@@ -99,6 +99,8 @@ interface ExtensionMessageState {
   agentStatuses: Record<number, string>;
   /** Latch: true once an agent has had any activity (first tool or status). */
   agentSeenActivity: Record<number, boolean>;
+  /** Agents whose session is running now (null until the server says). */
+  liveAgentIds: number[] | null;
   subagentTools: Record<number, Record<string, ToolActivity[]>>;
   subagentCharacters: SubagentCharacter[];
   layoutReady: boolean;
@@ -191,6 +193,7 @@ export function useExtensionMessages(
   const [agentTools, setAgentTools] = useState<Record<number, ToolActivity[]>>({});
   const [agentStatuses, setAgentStatuses] = useState<Record<number, string>>({});
   const [agentSeenActivity, setAgentSeenActivity] = useState<Record<number, boolean>>({});
+  const [liveAgentIds, setLiveAgentIds] = useState<number[] | null>(null);
   const markSeenActivity = (id: number) =>
     setAgentSeenActivity((prev) => (prev[id] ? prev : { ...prev, [id]: true }));
   const [subagentTools, setSubagentTools] = useState<
@@ -638,6 +641,7 @@ export function useExtensionMessages(
       } else if (msg.type === 'agentSpeech') {
         os.setAgentSpeech(msg.id as number, msg.text as string);
       } else if (msg.type === 'claimedAgents') {
+        if (Array.isArray(msg.live)) setLiveAgentIds(msg.live as number[]);
         os.setClaimedAgents(
           msg.ids as number[],
           msg.names as Record<string, string> | undefined,
@@ -957,6 +961,7 @@ export function useExtensionMessages(
     agentTools,
     agentStatuses,
     agentSeenActivity,
+    liveAgentIds,
     subagentTools,
     subagentCharacters,
     layoutReady,

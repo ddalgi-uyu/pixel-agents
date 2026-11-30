@@ -238,3 +238,6 @@ export const NEW_CONVERSATION_TITLE = 'New conversation';
 /** Most agent ids a saved card order keeps. The order is pruned to live agents
  *  on every save, so this only bounds a hand-edited or hostile payload. */
 export const MAX_CARD_ORDER_LENGTH = 1_000;
+
+/** How often the server re-checks which sessions are running (Who-are-you lists only those). */
+export const LIVE_AGENTS_POLL_MS = 3000;

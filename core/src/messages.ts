@@ -240,6 +240,7 @@ export interface ClaimedAgents {
   ids: number[];
   names?: Record<string, string>;
   looks?: Record<string, ClaimedLook>;
+  live?: number[];
 }
 
 export interface ClaimedLook {

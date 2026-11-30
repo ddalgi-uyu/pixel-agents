@@ -20,6 +20,7 @@ import {
 } from './assetReload.js';
 import { getCharacterProfiles, watchCharacterProfiles } from './characterProfilesPersistence.js';
 import type { AssetCache, ReloadAssetsSideEffect } from './clientMessageHandler.js';
+import { claimedAgentsMessage } from './clientMessageHandler.js';
 import {
   getHooksConsent,
   getHooksEnabled,
@@ -27,6 +28,7 @@ import {
   readConfig,
 } from './configPersistence.js';
 import {
+  LIVE_AGENTS_POLL_MS,
   MAX_PORT,
   MIN_PORT,
   PTY_HOST_SCRIPT,
@@ -495,6 +497,17 @@ async function main(): Promise<void> {
       runtime.startStaleCheck();
     }
 
+    // Who-are-you lists only running sessions: re-announce the live set
+    // whenever a session starts or its process ends.
+    let lastLive = '';
+    const liveTimer = setInterval(() => {
+      const msg = claimedAgentsMessage(store);
+      const key = JSON.stringify(msg.live);
+      if (key === lastLive) return;
+      lastLive = key;
+      store.broadcast(msg);
+    }, LIVE_AGENTS_POLL_MS);
+
     // The URL the operator opens has to be REACHABLE (a wildcard bind address
     // is a bind target, not an address you can browse to — `--host 0.0.0.0`
     // used to print a dead `http://0.0.0.0:PORT`) and has to carry the token,
@@ -520,6 +533,7 @@ async function main(): Promise<void> {
       // host: just disconnect; the agents keep running.
       await ptyManager.shutdown();
       characterProfilesWatcher.dispose();
+      clearInterval(liveTimer);
       // With the PTY host, stop, not dispose: the saved list keeps whoever is
       // still running, for the next server to reattach. In process, dispose:
       // every terminal is gone, and the next server starts with no agents.

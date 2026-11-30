@@ -359,6 +359,13 @@ components:
           description: Map of agent ID (string) to the look its claimer chose.
           additionalProperties:
             $ref: '#/components/schemas/ClaimedLook'
+        live:
+          type: array
+          description: >-
+            Agents whose session is running right now — the only ones the
+            Who-are-you prompt offers.
+          items:
+            type: integer
 
     ClaimedLook:
       description: The cast look a claimed character wears.

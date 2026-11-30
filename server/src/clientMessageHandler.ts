@@ -382,6 +382,15 @@ export function handleClientMessage(
       break;
     }
 
+    case 'petHeart': {
+      // Someone clicked a pet: its heart shows in every other office too.
+      const id = msg.id;
+      if (typeof id === 'string' && id.length > 0 && id.length <= 128) {
+        ctx.broadcastToOthers?.({ type: 'petHearted', id, on: msg.on === true });
+      }
+      break;
+    }
+
     case 'requestDiagnostics':
       // Point-to-point reply to the requesting socket (NOT a broadcast).
       send({ type: 'agentDiagnostics', agents: buildAgentDiagnostics(store) });

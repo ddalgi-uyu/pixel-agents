@@ -807,11 +807,11 @@ export function OfficeCanvas({
       const petId = officeState.getPetAt(pos.worldX, pos.worldY);
       if (petId !== null) {
         const pet = officeState.pets.find((p) => p.id === petId);
-        if (pet?.bubbleType) {
-          officeState.dismissPetBubble(petId);
-        } else {
-          officeState.showPetBubble(petId);
-        }
+        const on = !pet?.bubbleType;
+        if (on) officeState.showPetBubble(petId);
+        else officeState.dismissPetBubble(petId);
+        // Shared office: everyone sees the heart.
+        if (isBrowserRuntime) transport.send({ type: 'petHeart', id: petId, on });
         return;
       }
 

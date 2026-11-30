@@ -662,6 +662,9 @@ export function useExtensionMessages(
           msg.dir as number | undefined,
           msg.instant === true,
         );
+      } else if (msg.type === 'petHearted') {
+        if (msg.on === true) os.showPetBubble(msg.id as string);
+        else os.dismissPetBubble(msg.id as string);
       } else if (msg.type === 'petLeader') {
         os.setPetLeader(msg.lead === true);
       } else if (msg.type === 'claimedAgents') {

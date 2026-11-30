@@ -30,6 +30,7 @@ export type ServerMessage =
   | AgentWalked
   | PetWalked
   | PetLeader
+  | PetHearted
   | AgentDeskView
   | ClaimedAgents
   | AgentUsage
@@ -101,6 +102,7 @@ export type ClientMessage =
   | AgentSay
   | AgentWalk
   | PetWalk
+  | PetHeart
   | ClaimAgent;
 
 export interface ProviderCapabilities {
@@ -264,15 +266,21 @@ export interface PetLeader {
   lead: boolean;
 }
 
+export interface PetHearted {
+  type: 'petHearted';
+  id: string;
+  on: boolean;
+}
+
 export interface AgentDeskView {
   type: 'agentDeskView';
   id: number;
-  kind: AnonymousSchema_97;
+  kind: AnonymousSchema_100;
   title: string;
   lines: string[];
 }
 
-export type AnonymousSchema_97 = 'file' | 'command' | 'web' | 'terminal';
+export type AnonymousSchema_100 = 'file' | 'command' | 'web' | 'terminal';
 
 export interface ClaimedAgents {
   type: 'claimedAgents';
@@ -814,6 +822,12 @@ export interface PetWalk {
   row: number;
   dir?: number;
   instant?: boolean;
+}
+
+export interface PetHeart {
+  type: 'petHeart';
+  id: string;
+  on: boolean;
 }
 
 export interface ClaimAgent {

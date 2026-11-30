@@ -107,6 +107,7 @@ components:
         - $ref: '#/components/schemas/AgentWalked'
         - $ref: '#/components/schemas/PetWalked'
         - $ref: '#/components/schemas/PetLeader'
+        - $ref: '#/components/schemas/PetHearted'
         - $ref: '#/components/schemas/AgentDeskView'
         # Claimed characters (one per user)
         - $ref: '#/components/schemas/ClaimedAgents'
@@ -188,6 +189,7 @@ components:
         - $ref: '#/components/schemas/AgentSay'
         - $ref: '#/components/schemas/AgentWalk'
         - $ref: '#/components/schemas/PetWalk'
+        - $ref: '#/components/schemas/PetHeart'
         - $ref: '#/components/schemas/ClaimAgent'
       discriminator: type
 
@@ -489,6 +491,22 @@ components:
           const: petLeader
         lead:
           type: boolean
+
+    PetHearted:
+      description: Someone clicked a pet in a shared office; show (or fade) its heart bubble.
+      type: object
+      additionalProperties: false
+      required: [type, id, on]
+      properties:
+        type:
+          const: petHearted
+        id:
+          type: string
+          maxLength: 128
+          description: The pet's id (PlacedPet.id in the layout).
+        on:
+          type: boolean
+          description: True = show the heart; false = let it fade.
 
     AgentDeskView:
       description: >-
@@ -1554,6 +1572,22 @@ components:
         instant:
           type: boolean
           description: Place it there now instead of walking (a pet just placed, or a joining office).
+
+    PetHeart:
+      description: A user clicked a pet; every other office shows (or fades) its heart too.
+      type: object
+      additionalProperties: false
+      required: [type, id, on]
+      properties:
+        type:
+          const: petHeart
+        id:
+          type: string
+          maxLength: 128
+          description: The pet's id (PlacedPet.id in the layout).
+        on:
+          type: boolean
+          description: True = show the heart; false = let it fade.
 
     CloseAgent:
       description: Close (dismiss) an agent.

@@ -954,3 +954,41 @@ export const DESK_VIEW_COLORS = {
     accent: '#9ecbff',
   },
 } as const;
+
+/** The speech bar's emoji picker, in its grid order. */
+export const SPEECH_EMOJIS = [
+  '😀',
+  '😂',
+  '😊',
+  '😍',
+  '😎',
+  '🤔',
+  '😅',
+  '😭',
+  '😴',
+  '🤯',
+  '🥳',
+  '😤',
+  '👍',
+  '👎',
+  '👏',
+  '🙏',
+  '💪',
+  '👋',
+  '🎉',
+  '🔥',
+  '✨',
+  '💯',
+  '❤️',
+  '💡',
+  '☕',
+  '🍕',
+  '🐛',
+  '🚀',
+  '✅',
+  '❌',
+  '⚠️',
+  '👀',
+] as const;
+/** Columns in the emoji picker's grid. */
+export const SPEECH_EMOJI_COLUMNS = 8;

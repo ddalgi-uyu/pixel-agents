@@ -31,6 +31,7 @@ const STR: Record<string, Record<Lang, string>> = {
   yourSession: { en: 'Your Claude session', 'zh-TW': '你的 Claude session' },
   editYou: { en: 'Change your session or name', 'zh-TW': '更改你的 session 或名字' },
   edit: { en: 'Edit', 'zh-TW': '編輯' },
+  emoji: { en: 'Emoji', 'zh-TW': '表情符號' },
   myCharacter: { en: 'Me', 'zh-TW': '我' },
   cancel: { en: 'Cancel', 'zh-TW': '取消' },
   close: { en: 'Close', 'zh-TW': '關閉' },

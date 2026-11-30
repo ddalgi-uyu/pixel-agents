@@ -1,5 +1,7 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 
+import { SPEECH_EMOJI_COLUMNS, SPEECH_EMOJIS } from '../constants.js';
+import { useDismiss } from '../hooks/useDismiss.js';
 import { useT } from '../i18n.js';
 import type { OfficeState } from '../office/engine/officeState.js';
 import { isBrowserRuntime } from '../runtime.js';
@@ -29,6 +31,28 @@ export function SpeechBar({
 }): React.JSX.Element | null {
   const t = useT();
   const [text, setText] = useState('');
+  const [emojiOpen, setEmojiOpen] = useState(false);
+  const rootRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const closeEmoji = useCallback(() => setEmojiOpen(false), []);
+  useDismiss(emojiOpen, rootRef, closeEmoji);
+
+  /** Put an emoji in at the caret (replacing a selection), then keep typing. */
+  const insertEmoji = useCallback(
+    (emoji: string) => {
+      const input = inputRef.current;
+      const start = input?.selectionStart ?? text.length;
+      const end = input?.selectionEnd ?? text.length;
+      const next = (text.slice(0, start) + emoji + text.slice(end)).slice(0, MAX_LEN);
+      setText(next);
+      const caret = Math.min(start + emoji.length, next.length);
+      requestAnimationFrame(() => {
+        input?.focus();
+        input?.setSelectionRange(caret, caret);
+      });
+    },
+    [text],
+  );
 
   const say = useCallback(() => {
     const t = text.trim();
@@ -52,6 +76,7 @@ export function SpeechBar({
 
   return (
     <div
+      ref={rootRef}
       style={{
         position: 'fixed',
         left: '50%',
@@ -69,6 +94,7 @@ export function SpeechBar({
       }}
     >
       <input
+        ref={inputRef}
         value={text}
         maxLength={MAX_LEN}
         placeholder={`${t('sayAs')} ${myName}…`}
@@ -86,6 +112,54 @@ export function SpeechBar({
           fontSize: 13,
         }}
       />
+      <button
+        style={{ ...btn, background: 'var(--color-btn-bg)', padding: '2px 8px', fontSize: 18 }}
+        title={t('emoji')}
+        aria-label={t('emoji')}
+        aria-expanded={emojiOpen}
+        onClick={() => setEmojiOpen((o) => !o)}
+      >
+        😊
+      </button>
+      {emojiOpen && (
+        <div
+          role="listbox"
+          aria-label={t('emoji')}
+          style={{
+            position: 'absolute',
+            bottom: 'calc(100% + 6px)',
+            right: 0,
+            display: 'grid',
+            gridTemplateColumns: `repeat(${SPEECH_EMOJI_COLUMNS}, 36px)`,
+            gap: 2,
+            padding: 6,
+            background: 'var(--color-panel)',
+            border: '2px solid var(--color-border)',
+            boxShadow: '2px 2px 0px var(--color-bg-dark)',
+          }}
+        >
+          {SPEECH_EMOJIS.map((emoji) => (
+            <button
+              key={emoji}
+              role="option"
+              aria-selected={false}
+              onClick={() => insertEmoji(emoji)}
+              style={{
+                width: 36,
+                height: 36,
+                fontSize: 20,
+                lineHeight: 1,
+                background: 'transparent',
+                border: 'none',
+                borderRadius: 0,
+                cursor: 'pointer',
+              }}
+            >
+              {emoji}
+            </button>
+          ))}
+        </div>
+      )}
       <button style={btn} onClick={say}>
         {t('say')}
       </button>

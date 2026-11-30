@@ -28,6 +28,7 @@ export type ServerMessage =
   | AgentScreenThumbnail
   | AgentSpeech
   | ClaimedAgents
+  | AgentUsage
   | LayoutLoaded
   | FurnitureAssetsLoaded
   | CharacterProfilesLoaded
@@ -238,6 +239,18 @@ export interface ClaimedAgents {
   type: 'claimedAgents';
   ids: number[];
   names?: Record<string, string>;
+  looks?: Record<string, ClaimedLook>;
+}
+
+export interface ClaimedLook {
+  palette: number;
+  repeat: number;
+}
+
+export interface AgentUsage {
+  type: 'agentUsage';
+  id: number;
+  usedPercentage: number;
 }
 
 export interface LayoutLoaded {
@@ -750,4 +763,5 @@ export interface ClaimAgent {
   id: number;
   previousId?: number;
   name?: string;
+  palette?: number;
 }

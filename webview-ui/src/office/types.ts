@@ -198,6 +198,8 @@ export interface Character extends Blinker {
   screenApp?: string | null;
   /** A custom thing this character is "saying" (speech bubble), or null. */
   speech?: string | null;
+  /** This agent's own 5-hour plan usage, 0-100, or null when unreported. */
+  fiveHourUsedPct?: number | null;
   /** Seconds left before the speech bubble fades. */
   speechTimer?: number;
   /** Palette index (0-5) */

@@ -24,7 +24,7 @@ import { spawn } from 'child_process';
 import { USAGE_API_PREFIX } from '../../../../constants.js';
 import { isRecord } from '../../../../serverConfig.js';
 import { STATUSLINE_WRAP_FLAG } from '../constants.js';
-import { liveServers, postToServer } from './serverRegistry.js';
+import { liveServers, postToServer, remoteServers } from './serverRegistry.js';
 
 /** Per-server POST timeout: well under any status line refresh. */
 const USAGE_POST_TIMEOUT_MS = 1000;
@@ -90,8 +90,10 @@ function runWrapped(command: string, input: string): Promise<number> {
 
 /** POST the rate limits to every live server; never rejects. */
 async function report(payload: Record<string, unknown>): Promise<void> {
-  const servers = liveServers(noDebug, 'usage');
-  if (!servers) return;
+  // Local registry servers plus any remote office (PIXEL_AGENTS_OFFICE[_TOKEN])
+  // — so a friend's usage/context reaches the shared office's gauges too.
+  const servers = [...(liveServers(noDebug, 'usage') ?? []), ...remoteServers(noDebug)];
+  if (servers.length === 0) return;
   const body = JSON.stringify(payload);
   await Promise.all(
     servers.map((server) =>

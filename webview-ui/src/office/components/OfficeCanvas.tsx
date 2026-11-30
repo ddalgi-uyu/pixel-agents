@@ -98,6 +98,9 @@ export function OfficeCanvas({
   // the dimensions change — crucially when the SAVED layout arrives after the
   // first frames already fitted against the small default layout.
   const fittedDimsRef = useRef('');
+  /** Container size at the last ResizeObserver tick ("WxH"), to tell a real
+   *  resize apart from observe()'s initial callback. */
+  const lastContainerSizeRef = useRef('');
   // Clamp pan so the map edge can't go past a margin inside the viewport
   const clampPan = useCallback(
     (px: number, py: number): { x: number; y: number } => {
@@ -157,12 +160,15 @@ export function OfficeCanvas({
           const layout = officeState.getLayout();
           const dims = `${layout.cols}x${layout.rows}`;
           if (layout.cols > 0 && layout.rows > 0 && fittedDimsRef.current !== dims) {
+            // Largest integer zoom that still fits BOTH dimensions exactly — no
+            // safety factor, so the map fills as much of the viewport as the
+            // pixel grid allows (~80-100% of the limiting dimension).
             const fit = Math.max(
               ZOOM_MIN,
               Math.min(
                 ZOOM_MAX,
                 Math.floor(
-                  Math.min(w / (layout.cols * TILE_SIZE), (h * 0.98) / (layout.rows * TILE_SIZE)),
+                  Math.min(w / (layout.cols * TILE_SIZE), h / (layout.rows * TILE_SIZE)),
                 ),
               ),
             );
@@ -252,10 +258,17 @@ export function OfficeCanvas({
     // Resizing clears the canvas after this frame's render ran, so draw again
     // at once: a container that grows or shrinks every frame (the sidebar
     // sliding) would otherwise flash blank.
-    const observer = new ResizeObserver(() => {
+    const observer = new ResizeObserver((entries) => {
       resizeCanvas();
-      // Window/panel resized: re-fit and recenter the map to the new viewport.
-      fittedDimsRef.current = '';
+      // Re-fit ONLY when the container actually changed size. The observer also
+      // fires once on observe() every time this effect re-runs (e.g. after a
+      // manual zoom change) — clearing the latch then would override the zoom.
+      const rect = entries[0]?.contentRect;
+      const sig = rect ? `${Math.round(rect.width)}x${Math.round(rect.height)}` : '';
+      if (sig && sig !== lastContainerSizeRef.current) {
+        if (lastContainerSizeRef.current !== '') fittedDimsRef.current = '';
+        lastContainerSizeRef.current = sig;
+      }
       loop.redraw();
     });
     if (containerRef.current) {

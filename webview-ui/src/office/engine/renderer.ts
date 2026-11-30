@@ -35,6 +35,7 @@ import {
   ROTATE_BUTTON_BG,
   ROTATE_BUTTON_HOVER_BG,
   SEAT_AVAILABLE_COLOR,
+  CHARACTER_LABEL_CLEARANCE_CSS_PX,
   SCREEN_MONITOR_ASPECT,
   SCREEN_MONITOR_FRAME_COLOR,
   SCREEN_MONITOR_GAP_PX,
@@ -492,12 +493,19 @@ export function renderScene(
     // Live screen "monitor" floating above the character's head (Feature B).
     // Frame draws as soon as a screen is set; the thumbnail fills in once its
     // <img> has decoded (so there's no flicker-in/out while it loads).
+    // The DOM label stack is CSS-sized, so clear it by a device-px constant
+    // (not zoom-scaled) — monitor and speech sit just above it at every zoom.
+    const labelClear = Math.round(
+      CHARACTER_LABEL_CLEARANCE_CSS_PX * (globalThis.devicePixelRatio || 1),
+    );
+    let monitorTop: number | null = null;
     if (ch.screenImage) {
       const scrImg = getScreenImage(ch.id, ch.screenImage);
       const mw = Math.round(cached.width * SCREEN_MONITOR_WIDTH_SCALE);
       const mh = Math.round(mw * SCREEN_MONITOR_ASPECT);
       const mx = Math.round(offsetX + ch.x * zoom - mw / 2);
-      const my = drawY - mh - Math.round(SCREEN_MONITOR_GAP_PX * zoom);
+      const my = drawY - mh - labelClear - Math.round(SCREEN_MONITOR_GAP_PX * zoom);
+      monitorTop = my;
       const border = Math.max(1, Math.round(zoom / 2));
       const app = ch.screenApp;
       const titleH = app ? Math.max(8, Math.round(mh * 0.22)) : 0;
@@ -531,12 +539,11 @@ export function renderScene(
       const fontPx = Math.max(9, Math.round(cached.width * 0.3));
       const padX = Math.round(fontPx * 0.6);
       const padY = Math.round(fontPx * 0.4);
-      const monH = ch.screenImage
-        ? Math.round(cached.width * SCREEN_MONITOR_WIDTH_SCALE * SCREEN_MONITOR_ASPECT) +
-          Math.round(SCREEN_MONITOR_GAP_PX * zoom)
-        : 0;
-      // Lift well above the head so it clears the DOM name/status label overlay.
-      const bubbleBottom = drawY - Math.round(34 * zoom) - monH;
+      // Just above the monitor when one shows, else just above the label stack.
+      const bubbleBottom =
+        monitorTop !== null
+          ? monitorTop - Math.round(3 * zoom)
+          : drawY - labelClear - Math.round(3 * zoom);
       drawables.push({
         zY: charZY + 100001, // above the monitor
         draw: (c) => {

@@ -193,21 +193,33 @@ function App() {
   // Remembers the last claimed id across the ⟳ null gap, so switching
   // characters releases the old claim (one character per user).
   const lastMeIdRef = useRef<number | null>(null);
+  // The display name typed at claim time — drives the chat box greeting
+  // reactively (the office state map isn't reactive).
+  const [meName, setMeName] = useState<string | null>(() =>
+    isBrowserRuntime ? sessionStorage.getItem('pixelAgentsMeName') : null,
+  );
   const chooseMe = useCallback(
-    (id: number | null, name?: string) => {
+    (id: number | null, name?: string, palette?: number | null) => {
       if (id === null) {
         sessionStorage.removeItem('pixelAgentsMeId');
       } else {
         sessionStorage.setItem('pixelAgentsMeId', String(id));
-        if (name) sessionStorage.setItem('pixelAgentsMeName', name);
+        if (name) {
+          sessionStorage.setItem('pixelAgentsMeName', name);
+          setMeName(name);
+        }
+        if (typeof palette === 'number') {
+          sessionStorage.setItem('pixelAgentsMePalette', String(palette));
+        }
         const prev = meId ?? lastMeIdRef.current;
         // Claim it: only claimed agents appear as characters on the map, with
-        // the user's chosen name as the character label.
+        // the user's chosen name as the label and chosen cast look.
         transport.send({
           type: 'claimAgent',
           id,
           ...(prev !== null && prev !== id ? { previousId: prev } : {}),
           ...(name ? { name } : {}),
+          ...(typeof palette === 'number' ? { palette } : {}),
         });
         lastMeIdRef.current = id;
       }
@@ -225,9 +237,15 @@ function App() {
       chooseMe(null);
     } else {
       // Re-assert the claim (idempotent) so a reconnect/server restart puts the
-      // remembered character back on the map, keeping the chosen name.
+      // remembered character back on the map, keeping the chosen name and look.
       const name = sessionStorage.getItem('pixelAgentsMeName') ?? '';
-      transport.send({ type: 'claimAgent', id: meId, ...(name ? { name } : {}) });
+      const pal = sessionStorage.getItem('pixelAgentsMePalette');
+      transport.send({
+        type: 'claimAgent',
+        id: meId,
+        ...(name ? { name } : {}),
+        ...(pal !== null && pal !== '' ? { palette: Number(pal) } : {}),
+      });
     }
   }, [meId, cardAgents, chooseMe]);
   // Skipping the picker hides it for this browser session; 💬 reopens it.
@@ -688,6 +706,7 @@ function App() {
           {/* Type a line to make your own character speak. */}
           <SpeechBar
             meId={meId}
+            meName={meName}
             getOfficeState={getOfficeState}
             onChangeCharacter={() => chooseMe(null)}
           />

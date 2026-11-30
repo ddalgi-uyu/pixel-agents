@@ -14,10 +14,12 @@ const MAX_LEN = 200;
  */
 export function SpeechBar({
   meId,
+  meName,
   getOfficeState,
   onChangeCharacter,
 }: {
   meId: number | null;
+  meName?: string | null;
   getOfficeState: () => OfficeState;
   onChangeCharacter: () => void;
 }): React.JSX.Element | null {
@@ -33,7 +35,7 @@ export function SpeechBar({
 
   if (!isBrowserRuntime || meId === null) return null;
 
-  const myName = getOfficeState().displayName(meId) ?? `Agent ${meId}`;
+  const myName = meName ?? getOfficeState().displayName(meId) ?? `Agent ${meId}`;
   const btn: React.CSSProperties = {
     background: 'var(--color-accent)',
     color: 'var(--color-text-on-accent)',

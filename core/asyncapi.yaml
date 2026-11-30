@@ -106,6 +106,8 @@ components:
         - $ref: '#/components/schemas/AgentSpeech'
         # Claimed characters (one per user)
         - $ref: '#/components/schemas/ClaimedAgents'
+        # Per-agent plan usage (5-hour window, from that agent's own account)
+        - $ref: '#/components/schemas/AgentUsage'
         # Layout
         - $ref: '#/components/schemas/LayoutLoaded'
         # Assets
@@ -352,6 +354,38 @@ components:
           description: Map of agent ID (string) to the claimer's display name.
           additionalProperties:
             type: string
+        looks:
+          type: object
+          description: Map of agent ID (string) to the look its claimer chose.
+          additionalProperties:
+            $ref: '#/components/schemas/ClaimedLook'
+
+    ClaimedLook:
+      description: The cast look a claimed character wears.
+      type: object
+      additionalProperties: false
+      required: [palette, repeat]
+      properties:
+        palette:
+          type: integer
+        repeat:
+          type: integer
+
+    AgentUsage:
+      description: >-
+        One agent's own 5-hour plan usage (from its machine's status line
+        bridge), drawn as the bar above its character.
+      type: object
+      additionalProperties: false
+      required: [type, id, usedPercentage]
+      properties:
+        type:
+          const: agentUsage
+        id:
+          type: integer
+        usedPercentage:
+          type: number
+          description: Share of the 5-hour window used, 0-100.
 
     AgentSpeech:
       description: A custom line for an agent's character to say (speech bubble).
@@ -1344,6 +1378,9 @@ components:
         name:
           type: string
           description: The user's display name, shown as their character's label.
+        palette:
+          type: integer
+          description: Cast character index to wear (chosen look). Omitted = keep.
 
     AgentSay:
       description: Make an agent's character say something (a speech bubble the user typed).

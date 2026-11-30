@@ -290,7 +290,11 @@ export function ToolOverlay({
         // Drawn as a health bar: full when the context is empty, draining as
         // it fills (the colour still warns by the share used).
         const contextRatio = ch.contextTokens / ch.maxContextTokens;
-        const showContextGauge = !isSub && ch.contextReported === true;
+        // The bar above the character shows the agent's OWN 5-hour plan usage
+        // when its bridge reports it, falling back to the context gauge.
+        const fiveHour = typeof ch.fiveHourUsedPct === 'number' ? ch.fiveHourUsedPct / 100 : null;
+        const gaugeRatio = fiveHour ?? contextRatio;
+        const showContextGauge = !isSub && (fiveHour !== null || ch.contextReported === true);
 
         return (
           <Fragment key={id}>
@@ -363,13 +367,17 @@ export function ToolOverlay({
               </div>
               {showContextGauge && (
                 <ContextBar
-                  used={contextRatio}
+                  used={gaugeRatio}
                   width={CONTEXT_GAUGE_WIDTH_PX}
                   height={CONTEXT_GAUGE_HEIGHT_PX}
                   style={{ marginTop: CONTEXT_GAUGE_GAP_PX }}
-                  title={`${Math.round(contextLeft(contextRatio) * 100)}% context left (${(ch.contextTokens / 1000).toFixed(0)}k of ${(ch.maxContextTokens / 1000).toFixed(0)}k tokens used)`}
+                  title={
+                    fiveHour !== null
+                      ? `${Math.round(contextLeft(fiveHour) * 100)}% of the 5-hour window left`
+                      : `${Math.round(contextLeft(contextRatio) * 100)}% context left (${(ch.contextTokens / 1000).toFixed(0)}k of ${(ch.maxContextTokens / 1000).toFixed(0)}k tokens used)`
+                  }
                   testId="context-gauge"
-                  pct={Math.round(contextRatio * 100)}
+                  pct={Math.round(gaugeRatio * 100)}
                 />
               )}
             </div>

@@ -167,6 +167,21 @@ def screen_size():
         return (1920, 1080)
 
 
+def _active_title_class():
+    """Title+class of the focused window (lowercase), Linux/X11; '' elsewhere."""
+    try:
+        if not IS_LINUX:
+            return ""
+        m = re.search(r"0x[0-9a-fA-F]+", _sh(["xprop", "-root", "_NET_ACTIVE_WINDOW"]))
+        if not m or m.group(0) == "0x0":
+            return ""
+        name = _sh(["xprop", "-id", m.group(0), "_NET_WM_NAME"])
+        cls = _sh(["xprop", "-id", m.group(0), "WM_CLASS"])
+        return (name + " " + cls).lower()
+    except Exception:
+        return ""
+
+
 def active_geom():
     try:
         if IS_WINDOWS:
@@ -344,6 +359,10 @@ def main():
             picked = pick_app_window(CAPTURE_PATTERNS) if CAPTURE_PATTERNS else None
             if picked:
                 geom, label = picked          # the agent's app (Isaac/Blender/…)
+            elif "pixel agents" in _active_title_class():
+                # Looking at the office itself: don't mirror the office into the
+                # office — keep showing the last captured window instead.
+                geom, label = None, ""
             else:
                 geom, label = active_geom(), active_app()  # fall back to focused window
             jpg = grab_jpeg(geom)

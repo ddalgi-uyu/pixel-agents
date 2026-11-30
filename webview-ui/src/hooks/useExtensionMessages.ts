@@ -638,7 +638,13 @@ export function useExtensionMessages(
       } else if (msg.type === 'agentSpeech') {
         os.setAgentSpeech(msg.id as number, msg.text as string);
       } else if (msg.type === 'claimedAgents') {
-        os.setClaimedAgents(msg.ids as number[], msg.names as Record<string, string> | undefined);
+        os.setClaimedAgents(
+          msg.ids as number[],
+          msg.names as Record<string, string> | undefined,
+          msg.looks as Record<string, { palette: number; repeat: number }> | undefined,
+        );
+      } else if (msg.type === 'agentUsage') {
+        os.setAgentFiveHour(msg.id as number, msg.usedPercentage as number);
       } else if (msg.type === 'agentToolPermission') {
         const id = msg.id as number;
         setAgentTools((prev) => {

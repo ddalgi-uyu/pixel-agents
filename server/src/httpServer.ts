@@ -325,6 +325,20 @@ function registerUsageRoute(app: FastifyInstance, options: HttpServerOptions): v
       }
       const context = provider?.usageBridge?.normalizeContext(request.body);
       if (context) applyReportedContext(options.store, context);
+      // Per-agent plan usage: the report rode in with a session id, so the
+      // 5-hour share belongs to THAT session's agent (each friend's bridge
+      // reports their own account) — drawn as the bar above their character.
+      const usage = provider?.usageBridge?.normalizeReport(request.body);
+      const fiveHourPct = usage?.fiveHour?.usedPercentage;
+      if (context && typeof fiveHourPct === 'number') {
+        // Every agent of that session (a restored duplicate may coexist with
+        // the re-adopted one) — so the claimed copy always gets its bar.
+        for (const [id, agent] of options.store) {
+          if (agent.sessionId === context.sessionId) {
+            options.store.broadcast({ type: 'agentUsage', id, usedPercentage: fiveHourPct });
+          }
+        }
+      }
       reply.send('ok');
     },
   );

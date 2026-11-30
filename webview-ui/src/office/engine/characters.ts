@@ -74,6 +74,7 @@ export function createCharacter(
     screenApp: null,
     speech: null,
     speechTimer: 0,
+    fiveHourUsedPct: null,
     palette,
     repeat,
     frame: 0,

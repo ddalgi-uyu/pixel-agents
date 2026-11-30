@@ -1,5 +1,5 @@
 import type { StateAdapter } from '../../core/src/adapter.js';
-import { rosterPick } from '../../core/src/paletteUtils.js';
+import { repeatFor, rosterPick } from '../../core/src/paletteUtils.js';
 import type { HookProvider } from '../../core/src/provider.js';
 import { resendAgentActivity } from './agentActivityResend.js';
 import { buildAgentDiagnostics } from './agentDiagnostics.js';
@@ -120,11 +120,16 @@ const claimedAgentNames = new Map<number, string>();
 function claimedAgentsMessage(store: AgentStateStore): Record<string, unknown> {
   const ids = [...claimedAgentIds].filter((id) => store.has(id));
   const names: Record<string, string> = {};
+  const looks: Record<string, { palette: number; repeat: number }> = {};
   for (const id of ids) {
     const name = claimedAgentNames.get(id);
     if (name) names[String(id)] = name;
+    const agent = store.get(id);
+    if (agent && typeof agent.palette === 'number') {
+      looks[String(id)] = { palette: agent.palette, repeat: agent.repeat ?? 0 };
+    }
   }
-  return { type: 'claimedAgents', ids, names };
+  return { type: 'claimedAgents', ids, names, looks };
 }
 
 /** The provider whose conversations the sidebar lists and resumes: the first
@@ -302,6 +307,18 @@ export function handleClientMessage(
       if (store.has(id)) {
         claimedAgentIds.add(id);
         if (name) claimedAgentNames.set(id, name);
+        // Chosen look: wear that cast character, in the next free clothes
+        // colour if someone else already wears it.
+        const palette = msg.palette as number | undefined;
+        if (typeof palette === 'number' && palette >= 0 && palette < getPaletteCount()) {
+          const agent = store.get(id)!;
+          const worn = [...store]
+            .filter(([aid, a]) => aid !== id && typeof a.palette === 'number')
+            .map(([, a]) => ({ palette: a.palette!, repeat: a.repeat ?? 0 }));
+          agent.palette = palette;
+          agent.repeat = repeatFor(palette, worn);
+          store.persist();
+        }
       }
       store.broadcast(claimedAgentsMessage(store));
       break;

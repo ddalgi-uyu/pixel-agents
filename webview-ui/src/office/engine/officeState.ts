@@ -1329,11 +1329,25 @@ export class OfficeState {
   /** The claimer's display name per claimed agent (their character label). */
   claimedAgentNames = new Map<number, string>();
 
-  setClaimedAgents(ids: number[], names?: Record<string, string>): void {
+  setClaimedAgents(
+    ids: number[],
+    names?: Record<string, string>,
+    looks?: Record<string, { palette: number; repeat: number }>,
+  ): void {
     this.claimedAgentIds = new Set(ids);
     this.claimedAgentNames = new Map(
       Object.entries(names ?? {}).map(([k, v]) => [Number(k), v]),
     );
+    // Apply chosen looks to characters that already exist.
+    for (const [k, look] of Object.entries(looks ?? {})) {
+      this.setAgentLook(Number(k), look.palette, look.repeat);
+    }
+  }
+
+  /** This agent's own 5-hour plan usage (bar above its character). */
+  setAgentFiveHour(id: number, usedPercentage: number): void {
+    const ch = this.characters.get(id);
+    if (ch) ch.fiveHourUsedPct = usedPercentage;
   }
 
   /** What a character's label should read: the claimer's chosen name, falling

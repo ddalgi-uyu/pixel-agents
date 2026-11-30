@@ -12,6 +12,23 @@ const KEY = 'pixelAgentsLang';
 // Translations for the LAN-multiplayer UI (expand as more of the app is covered).
 const STR: Record<string, Record<Lang, string>> = {
   // Layout editor
+  edImport: { en: 'Import', 'zh-TW': '匯入' },
+  importAll: { en: 'All', 'zh-TW': '全部' },
+  importHint: {
+    en: 'Click a piece to add it to your furniture tabs; click it again to take it out. Everyone in the office gets the change.',
+    'zh-TW': '點一下把家具加入家具分頁，再點一下移除。辦公室裡每個人都會看到。',
+  },
+  importAdd: { en: 'click to add', 'zh-TW': '點一下加入' },
+  importRemove: {
+    en: 'added: click to take out (placed ones hide until you add it again)',
+    'zh-TW': '已加入：點一下移除（已擺放的會先隱藏，再加入時回來）',
+  },
+  importEmpty: {
+    en: 'No furniture library yet. Put pieces in <asset folder>/library/furniture/ (see docs/external-assets.md).',
+    'zh-TW':
+      '還沒有家具庫。把家具放在 <素材資料夾>/library/furniture/（見 docs/external-assets.md）。',
+  },
+  importLoading: { en: 'Loading the library…', 'zh-TW': '正在載入家具庫…' },
   edFurniture: { en: 'Furniture', 'zh-TW': '家具' },
   edFloor: { en: 'Floor', 'zh-TW': '地板' },
   edWalls: { en: 'Walls', 'zh-TW': '牆壁' },

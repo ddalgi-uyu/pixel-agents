@@ -84,6 +84,8 @@ export const EditTool = {
   EYEDROPPER: 'eyedropper',
   ERASE: 'erase',
   PETS: 'pets',
+  /** Layout > Import: pick pieces from the furniture library (no canvas action). */
+  IMPORT: 'import',
   CARPET_PAINT: 'carpet_paint',
   CARPET_PICK: 'carpet_pick',
   AREA_PAINT: 'area_paint',

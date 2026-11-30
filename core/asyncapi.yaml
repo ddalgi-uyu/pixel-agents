@@ -108,6 +108,7 @@ components:
         - $ref: '#/components/schemas/PetWalked'
         - $ref: '#/components/schemas/PetLeader'
         - $ref: '#/components/schemas/PetHearted'
+        - $ref: '#/components/schemas/FurnitureLibrary'
         - $ref: '#/components/schemas/AgentDeskView'
         # Claimed characters (one per user)
         - $ref: '#/components/schemas/ClaimedAgents'
@@ -190,6 +191,8 @@ components:
         - $ref: '#/components/schemas/AgentWalk'
         - $ref: '#/components/schemas/PetWalk'
         - $ref: '#/components/schemas/PetHeart'
+        - $ref: '#/components/schemas/RequestFurnitureLibrary'
+        - $ref: '#/components/schemas/SetLibraryImported'
         - $ref: '#/components/schemas/ClaimAgent'
       discriminator: type
 
@@ -507,6 +510,46 @@ components:
         on:
           type: boolean
           description: True = show the heart; false = let it fade.
+
+    FurnitureLibrary:
+      description: >-
+        The furniture library of the external asset directories (library/furniture/):
+        pieces that can be imported into the office, with a preview of each.
+        Sent to the asker, and to every office after an import or removal.
+      type: object
+      additionalProperties: false
+      required: [type, items]
+      properties:
+        type:
+          const: furnitureLibrary
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/FurnitureLibraryItem'
+
+    FurnitureLibraryItem:
+      type: object
+      additionalProperties: false
+      required: [dir, folder, id, name, category, preview, imported]
+      properties:
+        dir:
+          type: string
+          description: The asset directory it belongs to.
+        folder:
+          type: string
+          description: Its folder under library/furniture/.
+        id:
+          type: string
+        name:
+          type: string
+        category:
+          type: string
+        preview:
+          type: string
+          description: The front view as a data:image/png URL.
+        imported:
+          type: boolean
+          description: Whether the office loads it (it is in assets/furniture/).
 
     AgentDeskView:
       description: >-
@@ -1588,6 +1631,30 @@ components:
         on:
           type: boolean
           description: True = show the heart; false = let it fade.
+
+    RequestFurnitureLibrary:
+      description: Ask for the furniture library (answered with furnitureLibrary).
+      type: object
+      additionalProperties: false
+      required: [type]
+      properties:
+        type:
+          const: requestFurnitureLibrary
+
+    SetLibraryImported:
+      description: Import a library piece into the office, or remove it.
+      type: object
+      additionalProperties: false
+      required: [type, dir, folder, imported]
+      properties:
+        type:
+          const: setLibraryImported
+        dir:
+          type: string
+        folder:
+          type: string
+        imported:
+          type: boolean
 
     CloseAgent:
       description: Close (dismiss) an agent.

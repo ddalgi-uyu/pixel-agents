@@ -7,6 +7,8 @@ import { startOfficeSync } from '../characters/officeSprites.js';
 import { cardOrderOf } from '../components/cardBar.js';
 import { playDoneSound, playPermissionSound, setSoundEnabled } from '../notificationSound.js';
 import { clearAgentContextUsed, setAgentContextUsed } from '../office/contextGauge.js';
+import type { FurnitureLibraryItem } from '../office/editor/furnitureLibraryStore.js';
+import { setFurnitureLibrary } from '../office/editor/furnitureLibraryStore.js';
 import type { ExistingAgentMeta, PendingAgent } from '../office/engine/existingAgents.js';
 import {
   reconcileExistingAgents,
@@ -662,6 +664,8 @@ export function useExtensionMessages(
           msg.dir as number | undefined,
           msg.instant === true,
         );
+      } else if (msg.type === 'furnitureLibrary') {
+        setFurnitureLibrary(msg.items as FurnitureLibraryItem[]);
       } else if (msg.type === 'petHearted') {
         if (msg.on === true) os.showPetBubble(msg.id as string);
         else os.dismissPetBubble(msg.id as string);

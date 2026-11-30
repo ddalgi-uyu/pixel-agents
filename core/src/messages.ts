@@ -31,6 +31,7 @@ export type ServerMessage =
   | PetWalked
   | PetLeader
   | PetHearted
+  | FurnitureLibrary
   | AgentDeskView
   | ClaimedAgents
   | AgentUsage
@@ -103,6 +104,8 @@ export type ClientMessage =
   | AgentWalk
   | PetWalk
   | PetHeart
+  | RequestFurnitureLibrary
+  | SetLibraryImported
   | ClaimAgent;
 
 export interface ProviderCapabilities {
@@ -272,15 +275,30 @@ export interface PetHearted {
   on: boolean;
 }
 
+export interface FurnitureLibrary {
+  type: 'furnitureLibrary';
+  items: FurnitureLibraryItem[];
+}
+
+export interface FurnitureLibraryItem {
+  dir: string;
+  folder: string;
+  id: string;
+  name: string;
+  category: string;
+  preview: string;
+  imported: boolean;
+}
+
 export interface AgentDeskView {
   type: 'agentDeskView';
   id: number;
-  kind: AnonymousSchema_100;
+  kind: AnonymousSchema_109;
   title: string;
   lines: string[];
 }
 
-export type AnonymousSchema_100 = 'file' | 'command' | 'web' | 'terminal';
+export type AnonymousSchema_109 = 'file' | 'command' | 'web' | 'terminal';
 
 export interface ClaimedAgents {
   type: 'claimedAgents';
@@ -828,6 +846,17 @@ export interface PetHeart {
   type: 'petHeart';
   id: string;
   on: boolean;
+}
+
+export interface RequestFurnitureLibrary {
+  type: 'requestFurnitureLibrary';
+}
+
+export interface SetLibraryImported {
+  type: 'setLibraryImported';
+  dir: string;
+  folder: string;
+  imported: boolean;
 }
 
 export interface ClaimAgent {

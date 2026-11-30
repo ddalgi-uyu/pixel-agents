@@ -30,6 +30,28 @@ my-assets/
 
 Each furniture item gets its own subfolder containing a `manifest.json` and one or more PNG sprite files. The folder name doesn't matter — the `id` field in the manifest is what identifies the item.
 
+## A Furniture Library (pick pieces in the office)
+
+An asset directory can also hold a **library**: pieces on offer that the office
+doesn't load until someone picks them.
+
+```
+my-assets/
+  library/
+    furniture/
+      MY_CHAIR/          # same layout as assets/furniture/<ITEM>/
+        manifest.json
+        MY_CHAIR.png
+  assets/
+    furniture/           # what the office loads (the pieces picked so far)
+```
+
+In the office, **Layout → Import** previews every library piece. Clicking one
+copies its folder into `assets/furniture/` (it appears in the furniture tabs for
+everyone in the office); clicking it again removes it. Placed copies of a removed
+piece are hidden, not deleted, and come back if it's imported again. Folder names
+may use letters, digits, `_` and `-` only.
+
 ## Manifest Format
 
 ### Simple asset (single sprite, no rotation)
@@ -144,33 +166,33 @@ Use `"rotationScheme": "3-way-mirror"` and add `"mirrorSide": true` to the side 
 
 ### Root fields (all manifests)
 
-| Field | Type | Description |
-|---|---|---|
-| `id` | string | Unique identifier. Must be unique across all loaded assets |
-| `name` | string | Display name shown in the palette |
-| `category` | string | Palette category: `desks`, `chairs`, `electronics`, `storage`, `decor`, `misc`, `wall` |
-| `type` | `"asset"` \| `"group"` | Single sprite or grouped (rotation/state/animation) |
-| `canPlaceOnWalls` | boolean | Whether the item can be placed on wall tiles |
-| `canPlaceOnSurfaces` | boolean | Whether the item can be placed on top of desk surfaces |
-| `backgroundTiles` | number | Number of floor tiles the sprite extends below its footprint (for tall sprites) |
+| Field                | Type                   | Description                                                                            |
+| -------------------- | ---------------------- | -------------------------------------------------------------------------------------- |
+| `id`                 | string                 | Unique identifier. Must be unique across all loaded assets                             |
+| `name`               | string                 | Display name shown in the palette                                                      |
+| `category`           | string                 | Palette category: `desks`, `chairs`, `electronics`, `storage`, `decor`, `misc`, `wall` |
+| `type`               | `"asset"` \| `"group"` | Single sprite or grouped (rotation/state/animation)                                    |
+| `canPlaceOnWalls`    | boolean                | Whether the item can be placed on wall tiles                                           |
+| `canPlaceOnSurfaces` | boolean                | Whether the item can be placed on top of desk surfaces                                 |
+| `backgroundTiles`    | number                 | Number of floor tiles the sprite extends below its footprint (for tall sprites)        |
 
 ### Asset-only fields
 
-| Field | Type | Description |
-|---|---|---|
-| `file` | string | PNG filename relative to the item folder |
-| `width` | number | Sprite width in pixels |
-| `height` | number | Sprite height in pixels |
+| Field        | Type   | Description                              |
+| ------------ | ------ | ---------------------------------------- |
+| `file`       | string | PNG filename relative to the item folder |
+| `width`      | number | Sprite width in pixels                   |
+| `height`     | number | Sprite height in pixels                  |
 | `footprintW` | number | Footprint width in tiles (1 tile = 16px) |
-| `footprintH` | number | Footprint height in tiles |
+| `footprintH` | number | Footprint height in tiles                |
 
 ### Group fields
 
-| Field | Type | Description |
-|---|---|---|
-| `groupType` | `"rotation"` \| `"state"` \| `"animation"` | How members relate to each other |
-| `rotationScheme` | `"2-way"` \| `"3-way-mirror"` \| `"4-way"` | Rotation variants available |
-| `members` | array | Child assets or nested groups |
+| Field            | Type                                       | Description                      |
+| ---------------- | ------------------------------------------ | -------------------------------- |
+| `groupType`      | `"rotation"` \| `"state"` \| `"animation"` | How members relate to each other |
+| `rotationScheme` | `"2-way"` \| `"3-way-mirror"` \| `"4-way"` | Rotation variants available      |
+| `members`        | array                                      | Child assets or nested groups    |
 
 ### Member orientation values
 

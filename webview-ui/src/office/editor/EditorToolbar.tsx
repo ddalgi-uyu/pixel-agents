@@ -35,6 +35,7 @@ import { getCachedSprite } from '../sprites/spriteCache.js';
 import type { AreaDefinition, CarpetTile, SpriteData, TileType as TileTypeVal } from '../types.js';
 import { EditTool } from '../types.js';
 import { getWallSetCount, getWallSetPreviewSprite } from '../wallTiles.js';
+import { ImportPanel } from './ImportPanel.js';
 
 /** Each furniture category's tab icon. */
 const CATEGORY_ICONS: Record<FurnitureCategory, PixelIconName> = {
@@ -168,9 +169,14 @@ export function EditorToolbar({
         const activeCategories = getActiveCategories();
         if (activeCategories.length > 0) {
           const firstCat = activeCategories[0]?.id;
+          // Only when the open tab is gone: furniture also arrives while you
+          // look (someone imports a piece), and that must not move your tab.
           if (firstCat) {
-            console.log(`[EditorToolbar] Setting active category to: ${firstCat}`);
-            setActiveCategory(firstCat);
+            setActiveCategory((cur) =>
+              cur === CARPET_CATEGORY_ID || activeCategories.some((c) => c.id === cur)
+                ? cur
+                : firstCat,
+            );
           }
         }
       } catch (err) {
@@ -298,6 +304,15 @@ export function EditorToolbar({
         >
           {t('edPets')}
         </Button>
+        <Button
+          variant={activeTool === EditTool.IMPORT ? 'active' : 'default'}
+          size="md"
+          onClick={() => onToolChange(EditTool.IMPORT)}
+          title="Add furniture from your library"
+          icon="import"
+        >
+          {t('edImport')}
+        </Button>
         {areasAvailable && (
           <Button
             variant={isAreasActive ? 'active' : 'default'}
@@ -422,6 +437,9 @@ export function EditorToolbar({
           {showWallColor && <TileColorBox value={wallColor} onChange={onWallColorChange} />}
         </div>
       )}
+
+      {/* Sub-panel: Import — the furniture library */}
+      {activeTool === EditTool.IMPORT && <ImportPanel />}
 
       {/* Sub-panel: Pets — thumbnail grid above tool row */}
       {isPetsActive && petCount > 0 && (

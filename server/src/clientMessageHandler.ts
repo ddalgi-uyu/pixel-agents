@@ -35,6 +35,7 @@ import {
   listDirectories,
 } from './directories.js';
 import { collectDirectorySuggestions } from './directorySuggestions.js';
+import { listFurnitureLibrary, setLibraryItemImported } from './furnitureLibrary.js';
 import { hostDirectory } from './hostDirectory.js';
 import { readLayoutFromFile, writeLayoutToFile } from './layoutPersistence.js';
 import { liveAgentIds } from './liveAgents.js';
@@ -540,6 +541,27 @@ export function handleClientMessage(
       break;
     }
 
+    case 'requestFurnitureLibrary':
+      send({
+        type: 'furnitureLibrary',
+        items: listFurnitureLibrary(readConfig().externalAssetDirectories),
+      });
+      break;
+
+    case 'setLibraryImported': {
+      // Layout > Import: copy a library piece into the office (or remove it),
+      // then every office gets the new furniture and the updated library.
+      const dirs = readConfig().externalAssetDirectories;
+      if (setLibraryItemImported(dirs, msg.dir, msg.folder, msg.imported === true)) {
+        void Promise.resolve(ctx.onReloadAssets?.((m) => store.broadcast(m))).then(() =>
+          store.broadcast({ type: 'furnitureLibrary', items: listFurnitureLibrary(dirs) }),
+        );
+      } else {
+        send({ type: 'furnitureLibrary', items: listFurnitureLibrary(dirs) });
+      }
+      break;
+    }
+
     case 'removeExternalAssetDirectory': {
       const removePath = msg.path as string | undefined;
       if (!removePath) break;
@@ -969,6 +991,12 @@ function refuseReadOnly(
     case 'setBypassPermissions':
     case 'setShowHostDirectories':
       send(settingsSnapshot(ctx.store.getAdapter()));
+      return;
+    case 'setLibraryImported':
+      send({
+        type: 'furnitureLibrary',
+        items: listFurnitureLibrary(readConfig().externalAssetDirectories),
+      });
       return;
     case 'addExternalAssetDirectory':
     case 'removeExternalAssetDirectory':

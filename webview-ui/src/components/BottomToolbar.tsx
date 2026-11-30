@@ -149,7 +149,7 @@ export function BottomToolbar({
               type="button"
               disabled
               title={terminalUnavailableReason ?? 'Terminal unavailable on this server.'}
-              aria-label="New agent"
+              aria-label={t('newAgent')}
               className={`${LAUNCH_SQUARE} bg-btn-bg border-border text-text-muted cursor-default opacity-(--btn-disabled-opacity)`}
             >
               <PixelIcon name="plus" />
@@ -167,8 +167,8 @@ export function BottomToolbar({
               <button
                 type="button"
                 onClick={drawerHover.press}
-                aria-label="New agent"
-                title="Launch agent"
+                aria-label={t('newAgent')}
+                title={t('launchAgent')}
                 className={`${LAUNCH_SQUARE} press-juice border-accent text-white cursor-pointer ${isDrawerOpen ? 'bg-accent-bright' : 'bg-accent hover:bg-accent-bright'}`}
               >
                 {/* A quarter turn while its drawer is open (a + looks the
@@ -201,7 +201,7 @@ export function BottomToolbar({
             onClick={rosterHover.press}
             onMouseEnter={rosterHover.enter}
             onMouseLeave={rosterHover.leave}
-            aria-label="Roster"
+            aria-label={t('roster')}
             aria-expanded={menus.isRosterOpen}
             title={
               menus.isRosterOpen
@@ -226,21 +226,21 @@ export function BottomToolbar({
         <Button
           variant={isEditMode ? 'active' : 'default'}
           onClick={onToggleEditMode}
-          title="Edit office layout"
+          title={t('editLayout')}
           className={`${ROW_HEIGHT} press-juice`}
           icon="layout"
         >
-          Layout
+          {t('layout')}
         </Button>
         {showSettings && (
           <Button
             variant={isSettingsOpen ? 'active' : 'default'}
             onClick={onToggleSettings}
-            title="Settings"
+            title={t('settings')}
             className={`${ROW_HEIGHT} press-juice`}
             icon="settings"
           >
-            Settings
+            {t('settings')}
           </Button>
         )}
         {onEditMe && (

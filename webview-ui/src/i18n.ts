@@ -28,6 +28,7 @@ const STR: Record<string, Record<Lang, string>> = {
     en: 'No working sessions yet — run `claude` on your machine and it will appear here.',
     'zh-TW': '目前沒有進行中的 session — 在你的電腦執行 `claude`，它就會出現在這裡。',
   },
+  yourSession: { en: 'Your Claude session', 'zh-TW': '你的 Claude session' },
   pickLater: { en: 'Pick your character', 'zh-TW': '選擇你的角色' },
 };
 
@@ -68,12 +69,9 @@ export function t(key: string): string {
 
 /** Re-render a component when the language changes; returns the `t` function. */
 export function useT(): (key: string) => string {
-  useSyncExternalStore(
-    (cb) => {
-      listeners.add(cb);
-      return () => listeners.delete(cb);
-    },
-    getLang,
-  );
+  useSyncExternalStore((cb) => {
+    listeners.add(cb);
+    return () => listeners.delete(cb);
+  }, getLang);
   return t;
 }

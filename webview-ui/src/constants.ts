@@ -897,3 +897,15 @@ export const MUSIC_VERSION_GAP_PX = 6;
 export const VERSION_LABEL_BOTTOM_PX = 10;
 /** The update notice / changelog tooltip, this far above the label's spot. */
 export const VERSION_NOTICE_ABOVE_PX = 34;
+
+/** Auto-fit keeps the map clear of the office's chrome: this many CSS px at
+ *  the top and bottom (top bar, bottom toolbar) and, on screens wider than
+ *  FIT_WIDE_SCREEN_PX, at each side (the agent card column). */
+export const FIT_CHROME_Y_PX = 64;
+export const FIT_CHROME_X_PX = 72;
+export const FIT_WIDE_SCREEN_PX = 700;
+
+/** The speech bar / "pick your character" button's distance from the bottom:
+ *  desktop, from the window's edge; phone, clear of the agent card bar. */
+export const ME_CONTROLS_BOTTOM_PX = 12;
+export const MOBILE_ME_CONTROLS_BOTTOM_PX = AGENT_CARD_HEIGHT_PX + 28;

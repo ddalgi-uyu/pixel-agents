@@ -16,11 +16,14 @@ export function SpeechBar({
   meId,
   meName,
   getOfficeState,
+  bottom,
   onChangeCharacter,
 }: {
   meId: number | null;
   meName?: string | null;
   getOfficeState: () => OfficeState;
+  /** CSS px from the viewport's bottom edge. */
+  bottom: number;
   onChangeCharacter: () => void;
 }): React.JSX.Element | null {
   const t = useT();
@@ -51,8 +54,9 @@ export function SpeechBar({
       style={{
         position: 'fixed',
         left: '50%',
-        bottom: 12,
+        bottom,
         transform: 'translateX(-50%)',
+        maxWidth: 'calc(100vw - 16px)',
         zIndex: 50,
         display: 'flex',
         gap: 6,

@@ -3,6 +3,9 @@ import { useCallback, useEffect, useRef } from 'react';
 import {
   CAMERA_FOLLOW_LERP,
   CAMERA_FOLLOW_SNAP_THRESHOLD,
+  FIT_CHROME_X_PX,
+  FIT_CHROME_Y_PX,
+  FIT_WIDE_SCREEN_PX,
   OFFICE_CANVAS_TEST_ID,
   PAN_MARGIN_FRACTION,
   ZOOM_MAX,
@@ -20,6 +23,8 @@ import type { EditorRenderState, SelectionRenderState } from '../engine/renderer
 import { renderFrame } from '../engine/renderer.js';
 import type { ButtonBounds } from '../engine/selectionButtons.js';
 import { selectionButtonAt as buttonAt } from '../engine/selectionButtons.js';
+import type { OfficeLayout } from '../types.js';
+import { TileType } from '../types.js';
 import { EditTool, TILE_SIZE } from '../types.js';
 import { computeNormalModeCursor } from './officeCanvasCursor.js';
 import { useCanvasTouchGestures } from './useCanvasTouchGestures.js';
@@ -98,6 +103,8 @@ export function OfficeCanvas({
   // the dimensions change — crucially when the SAVED layout arrives after the
   // first frames already fitted against the small default layout.
   const fittedDimsRef = useRef('');
+  /** The zoom panRef was last expressed at (see the render's zoom rescale). */
+  const panZoomRef = useRef(zoom);
   /** Container size at the last ResizeObserver tick ("WxH"), to tell a real
    *  resize apart from observe()'s initial callback. */
   const lastContainerSizeRef = useRef('');
@@ -156,29 +163,49 @@ export function OfficeCanvas({
         // layout arrives and replaces the default one); manual zoom afterwards is
         // preserved until the layout dimensions change. Guard on a settled,
         // full-size canvas so we don't fit against an un-laid-out frame.
-        if (!isEditMode && w >= 600 && h >= 400) {
+        if (!isEditMode && w >= 200 && h >= 200) {
           const layout = officeState.getLayout();
           const dims = `${layout.cols}x${layout.rows}`;
           if (layout.cols > 0 && layout.rows > 0 && fittedDimsRef.current !== dims) {
             // Largest integer zoom that still fits BOTH dimensions exactly — no
             // safety factor, so the map fills as much of the viewport as the
             // pixel grid allows (~80-100% of the limiting dimension).
+            // The room left by the office's chrome: the top bar and the
+            // bottom toolbar (both edges, so the map stays centred at pan 0),
+            // and on a wide screen the card column at the side.
+            const dpr = window.devicePixelRatio || 1;
+            const padY = FIT_CHROME_Y_PX * dpr * 2;
+            // (The phone shell keeps its cards below the office, not beside it.)
+            const padX =
+              !tapSelectsFirst && w / dpr > FIT_WIDE_SCREEN_PX ? FIT_CHROME_X_PX * dpr * 2 : 0;
             const fit = Math.max(
               ZOOM_MIN,
               Math.min(
                 ZOOM_MAX,
                 Math.floor(
-                  Math.min(w / (layout.cols * TILE_SIZE), h / (layout.rows * TILE_SIZE)),
+                  Math.min(
+                    Math.max(1, w - padX) / contentBounds(layout).w,
+                    Math.max(1, h - padY) / contentBounds(layout).h,
+                  ),
                 ),
               ),
             );
             fittedDimsRef.current = dims;
-            panRef.current = { x: 0, y: 0 };
+            panRef.current = homePan(layout, fit);
+            panZoomRef.current = fit;
             if (fit !== zoom) {
               onZoomChange(fit);
               return; // redraw next frame at the fitted zoom
             }
           }
+        }
+
+        // A zoom (buttons, wheel, pinch) keeps the point at the viewport's
+        // centre where it was: the pan is in screen px, so it scales with zoom.
+        if (panZoomRef.current !== zoom) {
+          const k = zoom / panZoomRef.current;
+          panRef.current = { x: panRef.current.x * k, y: panRef.current.y * k };
+          panZoomRef.current = zoom;
         }
 
         const editorRender: EditorRenderState | undefined = isEditMode
@@ -198,8 +225,23 @@ export function OfficeCanvas({
           const layout = officeState.getLayout();
           const mapW = layout.cols * TILE_SIZE * zoom;
           const mapH = layout.rows * TILE_SIZE * zoom;
-          const targetX = mapW / 2 - cameraFocus.x * zoom;
-          const targetY = mapH / 2 - cameraFocus.y * zoom;
+          // Never pan the map off-centre: an axis the map fits stays centred
+          // (pan 0); a larger one follows only until the map's edge reaches
+          // the viewport's, so no empty space opens beside the office.
+          const home = homePan(layout, zoom);
+          const content = contentBounds(layout);
+          const targetX = clampFollowAxis(
+            mapW / 2 - cameraFocus.x * zoom,
+            home.x,
+            content.w * zoom,
+            w,
+          );
+          const targetY = clampFollowAxis(
+            mapH / 2 - cameraFocus.y * zoom,
+            home.y,
+            content.h * zoom,
+            h,
+          );
           const dx = targetX - panRef.current.x;
           const dy = targetY - panRef.current.y;
           if (
@@ -289,6 +331,7 @@ export function OfficeCanvas({
     panRef,
     showAreas,
     activeAreaLabel,
+    tapSelectsFirst,
   ]);
 
   // Convert CSS mouse coords to world (sprite pixel) coords
@@ -686,7 +729,7 @@ export function OfficeCanvas({
         if (officeState.selectedAgentId === hitId) {
           officeState.selectedAgentId = null;
           officeState.cameraFollowId = null;
-          panRef.current = { x: 0, y: 0 }; // recenter the map
+          panRef.current = homePan(officeState.getLayout(), zoom); // recenter the map
         } else {
           officeState.selectedAgentId = hitId;
           officeState.cameraFollowId = hitId;
@@ -723,12 +766,14 @@ export function OfficeCanvas({
                   officeState.sendToSeat(officeState.selectedAgentId);
                   officeState.selectedAgentId = null;
                   officeState.cameraFollowId = null;
+                  panRef.current = homePan(officeState.getLayout(), zoom);
                   return;
                 } else if (!seat.assigned) {
                   // Clicked available seat — reassign
                   officeState.reassignSeat(officeState.selectedAgentId, seatId);
                   officeState.selectedAgentId = null;
                   officeState.cameraFollowId = null;
+                  panRef.current = homePan(officeState.getLayout(), zoom);
                   transport.send({
                     type: 'saveAgentSeats',
                     seats: officeState.getPersistableSeats(),
@@ -742,10 +787,10 @@ export function OfficeCanvas({
         // Clicked empty space — deselect and recenter the map
         officeState.selectedAgentId = null;
         officeState.cameraFollowId = null;
-        panRef.current = { x: 0, y: 0 };
+        panRef.current = homePan(officeState.getLayout(), zoom);
       }
     },
-    [officeState, onClick, screenToWorld, screenToTile, tapSelectsFirst, panRef],
+    [officeState, onClick, screenToWorld, screenToTile, tapSelectsFirst, panRef, zoom],
   );
 
   const handleClick = useCallback(
@@ -883,4 +928,55 @@ export function OfficeCanvas({
       />
     </div>
   );
+}
+
+/** The part of the layout with something on it (non-VOID tiles), in world
+ *  px, plus one tile above for the walls' 3D faces. Layouts often keep empty
+ *  rows and columns; fitting and centring on the whole grid shrank the office
+ *  and pushed it off-centre. Cached per layout object. */
+const boundsCache = new WeakMap<OfficeLayout, { x: number; y: number; w: number; h: number }>();
+function contentBounds(layout: OfficeLayout): { x: number; y: number; w: number; h: number } {
+  const hit = boundsCache.get(layout);
+  if (hit) return hit;
+  let minC = Infinity;
+  let maxC = -Infinity;
+  let minR = Infinity;
+  let maxR = -Infinity;
+  for (let r = 0; r < layout.rows; r++) {
+    for (let c = 0; c < layout.cols; c++) {
+      if (layout.tiles[r * layout.cols + c] === TileType.VOID) continue;
+      minC = Math.min(minC, c);
+      maxC = Math.max(maxC, c);
+      minR = Math.min(minR, r);
+      maxR = Math.max(maxR, r);
+    }
+  }
+  const bounds =
+    minC === Infinity
+      ? { x: 0, y: 0, w: layout.cols * TILE_SIZE, h: layout.rows * TILE_SIZE }
+      : {
+          x: minC * TILE_SIZE,
+          y: (minR - 1) * TILE_SIZE,
+          w: (maxC - minC + 1) * TILE_SIZE,
+          h: (maxR - minR + 2) * TILE_SIZE,
+        };
+  boundsCache.set(layout, bounds);
+  return bounds;
+}
+
+/** The pan that puts the layout's content in the middle of the viewport. */
+function homePan(layout: OfficeLayout, zoom: number): { x: number; y: number } {
+  const b = contentBounds(layout);
+  return {
+    x: ((layout.cols * TILE_SIZE) / 2) * zoom - (b.x + b.w / 2) * zoom,
+    y: ((layout.rows * TILE_SIZE) / 2) * zoom - (b.y + b.h / 2) * zoom,
+  };
+}
+
+/** A camera pan along one axis: while the content fits the viewport it stays
+ *  centred (the home pan); when it doesn't, the camera follows only until the
+ *  content's edge meets the viewport's, so no empty space opens beside it. */
+function clampFollowAxis(pan: number, home: number, contentSize: number, viewSize: number): number {
+  const slack = Math.max(0, (contentSize - viewSize) / 2);
+  return Math.max(home - slack, Math.min(home + slack, pan));
 }

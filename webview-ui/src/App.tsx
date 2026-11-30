@@ -10,19 +10,25 @@ import { DebugView } from './components/DebugView.js';
 import { DirectoryModal } from './components/DirectoryModal.js';
 import { EditActionBar } from './components/EditActionBar.js';
 import { IntroBubble } from './components/IntroBubble.js';
+import { LanguageToggle } from './components/LanguageToggle.js';
 import { LoadingScene } from './components/LoadingScene.js';
 import { MigrationNotice } from './components/MigrationNotice.js';
-import { LanguageToggle } from './components/LanguageToggle.js';
-import { SpeechBar } from './components/SpeechBar.js';
-import { WhoAreYou } from './components/WhoAreYou.js';
 import { SettingsModal } from './components/SettingsModal.js';
+import { SpeechBar } from './components/SpeechBar.js';
 import { TerminalDrawer } from './components/TerminalDrawer.js';
 import { TerminalHideRibbon } from './components/TerminalHideRibbon.js';
 import { Tooltip } from './components/Tooltip.js';
 import { Modal } from './components/ui/Modal.js';
 import { VersionIndicator } from './components/VersionIndicator.js';
+import { WhoAreYou } from './components/WhoAreYou.js';
 import { MobileZoomLevel, ZoomControls } from './components/ZoomControls.js';
-import { CONVERSATION_SIDEBAR_WIDTH_PX, OFFICE_CANVAS_TEST_ID } from './constants.js';
+import {
+  CONVERSATION_SIDEBAR_WIDTH_PX,
+  ME_CONTROLS_BOTTOM_PX,
+  MOBILE_ME_CONTROLS_BOTTOM_PX,
+  OFFICE_CANVAS_TEST_ID,
+  USAGE_BARS_LEFT_PX,
+} from './constants.js';
 import type { ConversationSearchScope } from './conversations/ConversationList.js';
 import { ConversationSearch } from './conversations/ConversationSearch.js';
 import { ConversationSidebar } from './conversations/ConversationSidebar.js';
@@ -37,6 +43,7 @@ import { useKeyboardViewport } from './hooks/useKeyboardViewport.js';
 import { useLaunchActions } from './hooks/useLaunchActions.js';
 import { popClass, usePresence } from './hooks/usePresence.js';
 import { useTerminalDrawer } from './hooks/useTerminalDrawer.js';
+import { useT } from './i18n.js';
 import { MobileMenu, MobileMenuButton } from './mobile/MobileMenu.js';
 import { MobileShell } from './mobile/MobileShell.js';
 import { useMobileMenu } from './mobile/useMobileMenu.js';
@@ -100,6 +107,7 @@ function App() {
     agentTools,
     agentStatuses,
     agentSeenActivity,
+    liveAgentIds,
     subagentTools,
     subagentCharacters,
     layoutReady,
@@ -140,6 +148,12 @@ function App() {
     saveCardOrder,
   } = useExtensionMessages(getOfficeState, editor.setLastSavedLayout, isEditDirty);
   const usage = useUsageBridge();
+  const t = useT();
+  // Who-are-you offers only sessions that are running right now.
+  const pickableAgents = useMemo(
+    () => (liveAgentIds === null ? [] : cardAgents.filter((id) => liveAgentIds.includes(id))),
+    [cardAgents, liveAgentIds],
+  );
 
   // Show migration notice once layout reset is detected
   const [migrationNoticeDismissed, setMigrationNoticeDismissed] = useState(false);
@@ -613,6 +627,58 @@ function App() {
     return <LoadingScene />;
   }
 
+  // "Who are you" and its follow-ups (pick later, speak as your character).
+  // Desktop draws them in the office region; the phone at App's top level,
+  // since the sliding track's transform would make their position: fixed
+  // relative to the double-width track (pushing them off screen), and above
+  // the card bar.
+  const meControls = (bottom: number) => (
+    <>
+      {/* Startup: pick which character is you (standalone browser, skippable). */}
+      {meId === null && !meSkipped && (
+        <WhoAreYou
+          agentIds={pickableAgents}
+          getOfficeState={getOfficeState}
+          onPick={chooseMe}
+          onSkip={() => skipMe(true)}
+        />
+      )}
+
+      {/* Skipped the picker: a small button to pick your character later. */}
+      {isBrowserRuntime && meId === null && meSkipped && (
+        <button
+          onClick={() => skipMe(false)}
+          style={{
+            position: 'fixed',
+            left: '50%',
+            bottom,
+            transform: 'translateX(-50%)',
+            zIndex: 50,
+            background: 'var(--color-panel)',
+            color: 'var(--color-text-muted)',
+            border: '2px solid var(--color-border)',
+            borderRadius: 0,
+            boxShadow: '2px 2px 0px var(--color-bg-dark)',
+            padding: '6px 12px',
+            cursor: 'pointer',
+            fontSize: 15,
+          }}
+        >
+          💬 {t('pickLater')}
+        </button>
+      )}
+
+      {/* Type a line to make your own character speak. */}
+      <SpeechBar
+        meId={meId}
+        meName={meName}
+        getOfficeState={getOfficeState}
+        bottom={bottom}
+        onChangeCharacter={() => chooseMe(null)}
+      />
+    </>
+  );
+
   // The office region is shared by both shells: desktop mounts it as the
   // flexing left half of the split view (the terminal panel docks beside it);
   // mobile mounts it as the first page of the sliding track. containerRef
@@ -656,60 +722,24 @@ function App() {
             />
           )}
 
-          {/* The provider's plan usage, top-left (Settings → Usage Bars). */}
-          {usage.status?.installed && (
-            <UsageBars
-              limits={usage.limits}
-              providerName={usage.status.providerName}
-              mobile={isMobile}
-            />
-          )}
+          {/* Top bar, right of the zoom / menu buttons: language switch, then
+              the provider's plan usage (Settings → Usage Bars). The switch
+              comes first so the bars' hover labels never push it around. */}
+          <div
+            className={`absolute z-10 flex items-center gap-12 ${isMobile ? 'mobile-safe-top' : 'top-8'}`}
+            style={{ left: USAGE_BARS_LEFT_PX }}
+          >
+            <LanguageToggle />
+            {usage.status?.installed && (
+              <UsageBars
+                limits={usage.limits}
+                providerName={usage.status.providerName}
+                mobile={isMobile}
+              />
+            )}
+          </div>
 
-          {/* Language switcher (EN / 繁中). */}
-          <LanguageToggle />
-
-          {/* Startup: pick which character is you (standalone browser, skippable). */}
-          {meId === null && !meSkipped && (
-            <WhoAreYou
-              agentIds={cardAgents}
-              getOfficeState={getOfficeState}
-              onPick={chooseMe}
-              onSkip={() => skipMe(true)}
-            />
-          )}
-
-          {/* Skipped the picker: a small button to pick your character later. */}
-          {isBrowserRuntime && meId === null && meSkipped && (
-            <button
-              onClick={() => skipMe(false)}
-              title="Pick your character"
-              style={{
-                position: 'fixed',
-                left: '50%',
-                bottom: 12,
-                transform: 'translateX(-50%)',
-                zIndex: 50,
-                background: 'var(--color-panel)',
-                color: 'var(--color-text-muted)',
-                border: '2px solid var(--color-border)',
-                borderRadius: 0,
-                boxShadow: '2px 2px 0px var(--color-bg-dark)',
-                padding: '4px 10px',
-                cursor: 'pointer',
-                fontSize: 13,
-              }}
-            >
-              💬
-            </button>
-          )}
-
-          {/* Type a line to make your own character speak. */}
-          <SpeechBar
-            meId={meId}
-            meName={meName}
-            getOfficeState={getOfficeState}
-            onChangeCharacter={() => chooseMe(null)}
-          />
+          {!isMobile && meControls(ME_CONTROLS_BOTTOM_PX)}
 
           {/* Vignette overlay */}
           <div
@@ -1055,6 +1085,8 @@ function App() {
         onClose={() => setIsChangelogOpen(false)}
         currentVersion={extensionVersion}
       />
+
+      {isMobile && mobileShell.view === 'office' && meControls(MOBILE_ME_CONTROLS_BOTTOM_PX)}
 
       {isMobile && !officeReadOnly && (
         <MobileMenu

@@ -7,7 +7,6 @@ import {
   USAGE_BAR_HEIGHT_PX,
   USAGE_BAR_TICK_MS,
   USAGE_BAR_WIDTH_PX,
-  USAGE_BARS_LEFT_PX,
 } from '../constants.js';
 import { PixelHeart } from './PixelHeart.js';
 import {
@@ -118,8 +117,7 @@ export function UsageBars({ limits, providerName, mobile }: UsageBarsProps) {
   return (
     <div
       ref={rootRef}
-      className={`absolute z-10 flex items-center gap-8 cursor-default ${mobile ? 'mobile-safe-top' : 'top-8'}`}
-      style={{ left: USAGE_BARS_LEFT_PX }}
+      className="relative flex items-center gap-8 cursor-default"
       title={freshnessLabel(limits?.updatedAt, now, providerName)}
       aria-label={`${providerName} usage. Weekly: ${weekly.percent} left, ${weekly.reset}. 5-hour: ${fiveHour.percent} left, ${fiveHour.reset}.`}
       // A phone's tap also fires the emulated mouseenter, which would cancel

@@ -27,19 +27,30 @@ export function WhoAreYou({
   const [name, setName] = useState('');
   const [sessionId, setSessionId] = useState<number | null>(null);
   const [palette, setPalette] = useState<number | null>(null);
-  const label = (id: number): string =>
+  const dirOf = (id: number): string =>
     getOfficeState().characters.get(id)?.directoryName ?? `Agent ${id}`;
+  // Two sessions in the same folder would read alike: number those.
+  const label = (id: number): string => {
+    const dir = dirOf(id);
+    const twins = agentIds.filter((other) => dirOf(other) === dir);
+    return twins.length > 1 ? `${dir} #${twins.indexOf(id) + 1}` : dir;
+  };
 
-  const selectedSession = sessionId !== null && agentIds.includes(sessionId)
-    ? sessionId
-    : (agentIds[0] ?? null);
+  const selectedSession =
+    sessionId !== null && agentIds.includes(sessionId) ? sessionId : (agentIds[0] ?? null);
 
+  const heading: React.CSSProperties = {
+    color: 'var(--color-text-muted)',
+    fontSize: 14,
+    marginBottom: 6,
+  };
   const toggle: React.CSSProperties = {
     border: '2px solid var(--color-border)',
     borderRadius: 0,
     padding: '6px 12px',
     cursor: 'pointer',
-    fontSize: 14,
+    fontSize: 15,
+    minHeight: 36,
   };
 
   return (
@@ -61,18 +72,18 @@ export function WhoAreYou({
           borderColor: 'var(--color-border)',
           boxShadow: '2px 2px 0px var(--color-bg-dark)',
           width: 'min(560px, 92vw)',
-          maxHeight: '80vh',
+          maxHeight: '90dvh',
           overflowY: 'auto',
         }}
       >
-        <div style={{ color: 'var(--color-text)', fontSize: 18, marginBottom: 4 }}>
+        <div style={{ color: 'var(--color-text)', fontSize: 22, marginBottom: 6 }}>
           {t('whoAreYou')}
         </div>
-        <div style={{ color: 'var(--color-text-muted)', fontSize: 13, marginBottom: 14 }}>
+        <div style={{ color: 'var(--color-text-muted)', fontSize: 15, marginBottom: 14 }}>
           {t('pickYourCharacter')}
         </div>
         {agentIds.length === 0 && (
-          <div style={{ color: 'var(--color-text-muted)', fontSize: 13, marginBottom: 12 }}>
+          <div style={{ color: 'var(--color-text-muted)', fontSize: 15, marginBottom: 12 }}>
             {t('noAgentsYet')}
           </div>
         )}
@@ -92,11 +103,12 @@ export function WhoAreYou({
                 color: 'var(--color-text)',
                 border: '2px solid var(--color-border)',
                 borderRadius: 0,
-                padding: '6px 8px',
-                fontSize: 14,
+                padding: '8px 10px',
+                fontSize: 16,
               }}
             />
-            {agentIds.length > 1 && (
+            <div style={heading}>{t('yourSession')}</div>
+            {agentIds.length > 0 && (
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginBottom: 12 }}>
                 {agentIds.map((id) => (
                   <button
@@ -118,6 +130,7 @@ export function WhoAreYou({
               </div>
             )}
             {/* Choose a look: the cast's characters as mug shots. */}
+            <div style={heading}>{t('chooseLook')}</div>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 14 }}>
               {cast.profiles.map((_, i) => (
                 <button
@@ -128,8 +141,7 @@ export function WhoAreYou({
                     ...toggle,
                     padding: 3,
                     lineHeight: 0,
-                    background:
-                      i === palette ? 'var(--color-accent)' : 'var(--color-btn-bg)',
+                    background: i === palette ? 'var(--color-accent)' : 'var(--color-btn-bg)',
                   }}
                 >
                   <CharacterMugShot palette={i} repeat={0} />
@@ -138,7 +150,9 @@ export function WhoAreYou({
             </div>
             <div style={{ display: 'flex', gap: 8 }}>
               <button
-                onClick={() => selectedSession !== null && onPick(selectedSession, name.trim(), palette)}
+                onClick={() =>
+                  selectedSession !== null && onPick(selectedSession, name.trim(), palette)
+                }
                 disabled={selectedSession === null}
                 style={{
                   ...toggle,
@@ -151,7 +165,11 @@ export function WhoAreYou({
               </button>
               <button
                 onClick={onSkip}
-                style={{ ...toggle, background: 'var(--color-btn-bg)', color: 'var(--color-text-muted)' }}
+                style={{
+                  ...toggle,
+                  background: 'var(--color-btn-bg)',
+                  color: 'var(--color-text-muted)',
+                }}
               >
                 {t('skip')}
               </button>
@@ -161,7 +179,11 @@ export function WhoAreYou({
         {agentIds.length === 0 && (
           <button
             onClick={onSkip}
-            style={{ ...toggle, background: 'var(--color-btn-bg)', color: 'var(--color-text-muted)' }}
+            style={{
+              ...toggle,
+              background: 'var(--color-btn-bg)',
+              color: 'var(--color-text-muted)',
+            }}
           >
             {t('skip')}
           </button>

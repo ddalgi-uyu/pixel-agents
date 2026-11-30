@@ -92,7 +92,6 @@ export const SELECTION_HIGHLIGHT_COLOR = '#007fd4';
 export const SCREEN_MONITOR_FRAME_COLOR = '#0a0a14';
 export const SCREEN_MONITOR_WIDTH_SCALE = 2.6; // monitor width = char sprite width × this
 export const SCREEN_MONITOR_ASPECT = 9 / 16; // height / width
-export const SCREEN_MONITOR_GAP_PX = 4; // gap above the label clearance, in sprite px
 /** A desk's screen monitor stands this many sprite px above its PC. */
 export const DESK_MONITOR_GAP_PX = 1;
 /** The front PC sprite's screen, in its own pixels (PC_FRONT_*.png, 16×32). */

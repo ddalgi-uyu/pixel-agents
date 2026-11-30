@@ -40,7 +40,6 @@ import {
   ROTATE_BUTTON_HOVER_BG,
   SCREEN_MONITOR_ASPECT,
   SCREEN_MONITOR_FRAME_COLOR,
-  SCREEN_MONITOR_GAP_PX,
   SCREEN_MONITOR_TITLE_BG_COLOR,
   SCREEN_MONITOR_TITLE_FONT,
   SCREEN_MONITOR_TITLE_TEXT_COLOR,
@@ -518,37 +517,29 @@ export function renderScene(
     const labelClear = Math.round(
       CHARACTER_LABEL_CLEARANCE_CSS_PX * (globalThis.devicePixelRatio || 1),
     );
-    let monitorTop: number | null = null;
-    if (ch.screenImage) {
+    // The live screen shows only at the character's desk PC; a character
+    // with no desk PC shows none (nothing floats over its head).
+    const desk = ch.deskScreen;
+    if (ch.screenImage && desk) {
       const scrImg = getScreenImage(ch.id, ch.screenImage);
-      const desk = ch.deskScreen;
       const mw = Math.round(cached.width * SCREEN_MONITOR_WIDTH_SCALE);
       const mh = Math.round(mw * SCREEN_MONITOR_ASPECT);
-      let mx: number;
-      let my: number;
-      if (desk) {
-        // On the desk: the monitor stands just above the character's desk PC,
-        // and a front PC also shows the screen in its own pixels.
-        mx = Math.round(offsetX + (desk.x + desk.w / 2) * zoom - mw / 2);
-        my = Math.round(offsetY + desk.y * zoom - mh - DESK_MONITOR_GAP_PX * zoom);
-        if (desk.front && scrImg) {
-          const sx = Math.round(offsetX + (desk.x + DESK_PC_SCREEN.x) * zoom);
-          const sy = Math.round(offsetY + (desk.y + DESK_PC_SCREEN.y) * zoom);
-          const sw = DESK_PC_SCREEN.w * zoom;
-          const sh = DESK_PC_SCREEN.h * zoom;
-          monitorHitRects.set(-ch.id - 0.5, { id: ch.id, x: sx, y: sy, w: sw, h: sh });
-          drawables.push({
-            // Just in front of the PC it is drawn on (surface items sort at
-            // their sprite's bottom edge or above).
-            zY: desk.y + DESK_PC_SPRITE_H + 0.6,
-            draw: (c) => c.drawImage(scrImg, sx, sy, sw, sh),
-          });
-        }
-      } else {
-        // No desk PC: float above the character, as before.
-        mx = Math.round(offsetX + ch.x * zoom - mw / 2);
-        my = drawY - mh - labelClear - Math.round(SCREEN_MONITOR_GAP_PX * zoom);
-        monitorTop = my;
+      // The monitor stands just above the character's desk PC, and a front
+      // PC also shows the screen in its own pixels.
+      const mx = Math.round(offsetX + (desk.x + desk.w / 2) * zoom - mw / 2);
+      const my = Math.round(offsetY + desk.y * zoom - mh - DESK_MONITOR_GAP_PX * zoom);
+      if (desk.front && scrImg) {
+        const sx = Math.round(offsetX + (desk.x + DESK_PC_SCREEN.x) * zoom);
+        const sy = Math.round(offsetY + (desk.y + DESK_PC_SCREEN.y) * zoom);
+        const sw = DESK_PC_SCREEN.w * zoom;
+        const sh = DESK_PC_SCREEN.h * zoom;
+        monitorHitRects.set(-ch.id - 0.5, { id: ch.id, x: sx, y: sy, w: sw, h: sh });
+        drawables.push({
+          // Just in front of the PC it is drawn on (surface items sort at
+          // their sprite's bottom edge or above).
+          zY: desk.y + DESK_PC_SPRITE_H + 0.6,
+          draw: (c) => c.drawImage(scrImg, sx, sy, sw, sh),
+        });
       }
       const border = Math.max(1, Math.round(zoom / 2));
       monitorHitRects.set(ch.id, {
@@ -590,11 +581,8 @@ export function renderScene(
       const fontPx = Math.max(9, Math.round(cached.width * 0.3));
       const padX = Math.round(fontPx * 0.6);
       const padY = Math.round(fontPx * 0.4);
-      // Just above the monitor when one shows, else just above the label stack.
-      const bubbleBottom =
-        monitorTop !== null
-          ? monitorTop - Math.round(3 * zoom)
-          : drawY - labelClear - Math.round(3 * zoom);
+      // Just above the label stack.
+      const bubbleBottom = drawY - labelClear - Math.round(3 * zoom);
       drawables.push({
         zY: charZY + 100001, // above the monitor
         draw: (c) => {

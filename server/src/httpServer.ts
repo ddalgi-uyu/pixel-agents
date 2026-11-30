@@ -375,7 +375,10 @@ function registerWebSocketRoute(
   options: HttpServerOptions,
   allowedHostnames: ReadonlySet<string>,
 ): void {
+  // Every open office, so one user's change can reach the others.
+  const openSockets = new Set<Parameters<typeof safeSend>[0]>();
   app.get('/ws', { websocket: true }, (socket, request) => {
+    openSockets.add(socket);
     // CONNECTION gate. Embedded (VS Code) requires the Bearer token. Standalone
     // requires a same-origin handshake instead (isAllowedWebSocketOrigin), so a
     // non-browser local client with no Origin can still watch the office. What
@@ -455,6 +458,9 @@ function registerWebSocketRoute(
           privileged,
           ptyManager: options.ptyManager,
           connection: socket,
+          broadcastToOthers: (m) => {
+            for (const other of openSockets) if (other !== socket) safeSend(other, m);
+          },
         });
         // Replay the latest cached screen thumbnails to a (re)connecting office,
         // after its existingAgents snapshot has rebuilt the characters.
@@ -485,6 +491,7 @@ function registerWebSocketRoute(
     });
 
     socket.on('close', () => {
+      openSockets.delete(socket);
       // Its character now holds still in every office until its owner is back.
       if (dropWalkDriver(socket)) store.broadcast(claimedAgentsMessage(store));
       store.off('agentAdded', onAgentAdded);

@@ -100,6 +100,8 @@ export interface ClientMessageContext {
   ptyManager?: TerminalSessions;
   /** This client's connection (its socket): who drives which character (walkSync). */
   connection?: object;
+  /** Send to every OTHER open office (a shared office: one user's layout edit). */
+  broadcastToOthers?: (message: Record<string, unknown>) => void;
 }
 
 // ── Setting key constants (mirror adapters/vscode/constants.ts) ──
@@ -380,6 +382,9 @@ export function handleClientMessage(
         // A /ws client's save: the VS Code panel learns of it through its layout
         // watcher (the standalone server has none), so don't silence it.
         writeLayoutToFile(msg.layout as Record<string, unknown>, { reportToWatchers: true });
+        // Everyone else in a shared office sees the change now (the editor
+        // keeps its own copy, so not back to the sender).
+        ctx.broadcastToOthers?.({ type: 'layoutLoaded', layout: msg.layout });
       }
       break;
 
@@ -511,7 +516,8 @@ export function handleClientMessage(
         writeConfig(cfg);
       }
       send({ type: 'externalAssetDirectoriesUpdated', dirs: cfg.externalAssetDirectories });
-      void ctx.onReloadAssets?.(send);
+      // New furniture goes to every office: a layout using it is shared too.
+      void ctx.onReloadAssets?.((m) => store.broadcast(m));
       break;
     }
 
@@ -522,7 +528,8 @@ export function handleClientMessage(
       cfg.externalAssetDirectories = cfg.externalAssetDirectories.filter((d) => d !== removePath);
       writeConfig(cfg);
       send({ type: 'externalAssetDirectoriesUpdated', dirs: cfg.externalAssetDirectories });
-      void ctx.onReloadAssets?.(send);
+      // New furniture goes to every office: a layout using it is shared too.
+      void ctx.onReloadAssets?.((m) => store.broadcast(m));
       break;
     }
 

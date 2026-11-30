@@ -39,6 +39,7 @@ import { hostDirectory } from './hostDirectory.js';
 import { readLayoutFromFile, writeLayoutToFile } from './layoutPersistence.js';
 import { liveAgentIds } from './liveAgents.js';
 import { getPaletteCount } from './paletteAssigner.js';
+import { parsePetWalk, recordPetWalk } from './petSync.js';
 import type { ConsentEffects } from './providers/hook/consentExecutor.js';
 import { applyConsentChoice } from './providers/hook/consentExecutor.js';
 import { hooksConsentRequest } from './providers/hook/consentGate.js';
@@ -368,6 +369,15 @@ export function handleClientMessage(
       const walk = parseAgentWalk(msg as Record<string, unknown>);
       if (walk && ctx.connection && recordAgentWalk(ctx.connection, walk, store)) {
         store.broadcast(claimedAgentsMessage(store));
+      }
+      break;
+    }
+
+    case 'petWalk': {
+      // The pet-leading office moved a pet: every other office follows (petSync).
+      const walk = parsePetWalk(msg as Record<string, unknown>);
+      if (walk && ctx.connection && recordPetWalk(ctx.connection, walk)) {
+        ctx.broadcastToOthers?.({ type: 'petWalked', ...walk });
       }
       break;
     }

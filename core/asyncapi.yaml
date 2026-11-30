@@ -105,6 +105,8 @@ components:
         # Custom speech
         - $ref: '#/components/schemas/AgentSpeech'
         - $ref: '#/components/schemas/AgentWalked'
+        - $ref: '#/components/schemas/PetWalked'
+        - $ref: '#/components/schemas/PetLeader'
         - $ref: '#/components/schemas/AgentDeskView'
         # Claimed characters (one per user)
         - $ref: '#/components/schemas/ClaimedAgents'
@@ -185,6 +187,7 @@ components:
         - $ref: '#/components/schemas/RequestDiagnostics'
         - $ref: '#/components/schemas/AgentSay'
         - $ref: '#/components/schemas/AgentWalk'
+        - $ref: '#/components/schemas/PetWalk'
         - $ref: '#/components/schemas/ClaimAgent'
       discriminator: type
 
@@ -443,6 +446,49 @@ components:
         instant:
           type: boolean
           description: Place it there now instead of walking (the latest move, for a joining office).
+
+    PetWalked:
+      description: >-
+        A pet's move in a shared office, decided by the pet-leading browser
+        (petLeader) and followed by every other office.
+      type: object
+      additionalProperties: false
+      required: [type, id, col, row]
+      properties:
+        type:
+          const: petWalked
+        id:
+          type: string
+          maxLength: 128
+          description: The pet's id (PlacedPet.id in the layout).
+        col:
+          type: integer
+          minimum: 0
+        row:
+          type: integer
+          minimum: 0
+        dir:
+          type: integer
+          minimum: 0
+          maximum: 3
+          description: Which way it faces once there (Direction). Omitted while it walks.
+        instant:
+          type: boolean
+          description: Place it there now instead of walking (a pet just placed, or a joining office).
+
+    PetLeader:
+      description: >-
+        Whether this office leads the pets (decides where they wander and whom
+        they follow, reporting each move as petWalk). One office leads at a
+        time; the rest follow petWalked. Sent on connect and when the lead moves.
+      type: object
+      additionalProperties: false
+      required: [type, lead]
+      properties:
+        type:
+          const: petLeader
+        lead:
+          type: boolean
 
     AgentDeskView:
       description: >-
@@ -1481,6 +1527,33 @@ components:
         seatId:
           type: string
           description: The chair to sit in (col/row is its tile). Omitted = just walk there.
+
+    PetWalk:
+      description: A pet's move, from the office that leads the pets (petLeader).
+      type: object
+      additionalProperties: false
+      required: [type, id, col, row]
+      properties:
+        type:
+          const: petWalk
+        id:
+          type: string
+          maxLength: 128
+          description: The pet's id (PlacedPet.id in the layout).
+        col:
+          type: integer
+          minimum: 0
+        row:
+          type: integer
+          minimum: 0
+        dir:
+          type: integer
+          minimum: 0
+          maximum: 3
+          description: Which way it faces once there (Direction). Omitted while it walks.
+        instant:
+          type: boolean
+          description: Place it there now instead of walking (a pet just placed, or a joining office).
 
     CloseAgent:
       description: Close (dismiss) an agent.

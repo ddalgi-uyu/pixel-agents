@@ -654,6 +654,16 @@ export function useExtensionMessages(
           msg.seatId as string | undefined,
           msg.instant === true,
         );
+      } else if (msg.type === 'petWalked') {
+        os.applyPetWalk(
+          msg.id as string,
+          msg.col as number,
+          msg.row as number,
+          msg.dir as number | undefined,
+          msg.instant === true,
+        );
+      } else if (msg.type === 'petLeader') {
+        os.setPetLeader(msg.lead === true);
       } else if (msg.type === 'claimedAgents') {
         if (Array.isArray(msg.live)) setLiveAgentIds(msg.live as number[]);
         if (Array.isArray(msg.driven)) os.setDrivenAgents(msg.driven as number[]);

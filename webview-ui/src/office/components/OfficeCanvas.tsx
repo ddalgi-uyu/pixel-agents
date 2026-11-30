@@ -105,6 +105,13 @@ export function OfficeCanvas({
     );
     return () => officeState.setMe(null, null);
   }, [officeState, meId]);
+
+  // Shared office: the pet-leading browser tells the others where pets go.
+  useEffect(() => {
+    if (!isBrowserRuntime) return;
+    officeState.setPetMoveSink((move) => transport.send({ type: 'petWalk', ...move }));
+    return () => officeState.setPetMoveSink(null);
+  }, [officeState]);
   const offsetRef = useRef({ x: 0, y: 0 });
   // Middle-mouse pan state (imperative, no re-renders)
   const isPanningRef = useRef(false);

@@ -52,7 +52,7 @@ import {
   updateHelper,
 } from './characters.js';
 import { advanceMatrixEffect, startMatrixEffect } from './matrixEffectState.js';
-import { createPet, updatePet } from './petEntity.js';
+import { createPet, updateFollowedPet, updatePet } from './petEntity.js';
 import { anchorTile, closestFreeSeat } from './seatPlacement.js';
 
 /** Whether a character sits in a chair: helpers stand by their lead, and a
@@ -81,6 +81,15 @@ function ringsAround(home: Tile): (tile: Tile) => number {
     const dr = Math.abs(tile.row - home.row);
     return Math.max(dc, dr) * 1000 + dc + dr;
   };
+}
+
+/** A pet's move in the shared office: where it heads, the way it faces once there. */
+export interface PetMove {
+  id: string;
+  col: number;
+  row: number;
+  dir?: number;
+  instant?: boolean;
 }
 
 /** A character's move in the shared office: where it heads, and the chair if it sits. */
@@ -1356,8 +1365,18 @@ export class OfficeState {
     if (!sameSet(lit, this.litPcs)) this.rebuildFurnitureInstances(lit);
 
     // ── Pet FSM ────────────────────────────────────────────────
+    for (const [id, move] of this.pendingPetWalks) {
+      if (!this.pets.some((p) => p.id === id)) continue;
+      this.pendingPetWalks.delete(id);
+      this.applyPetWalk(id, move.col, move.row, move.dir, true);
+    }
     for (const pet of this.pets) {
-      updatePet(pet, dt, this.walkableTiles, this.characters, this.tileMap, this.blockedTiles);
+      if (this.petLeader) {
+        updatePet(pet, dt, this.walkableTiles, this.characters, this.tileMap, this.blockedTiles);
+        this.reportPetMove(pet);
+      } else {
+        updateFollowedPet(pet, dt);
+      }
 
       // Tick heart bubble timer (mirrors character waiting-bubble pattern)
       if (pet.bubbleType) {
@@ -1415,6 +1434,82 @@ export class OfficeState {
     this.meId = id;
     this.onMyMove = onMove;
     this.lastMyMove = null; // a new owner reports where it is at once
+  }
+
+  // Pets: one office leads them (petLeader) and reports each move; the rest
+  // follow (petWalked). Leading is the default: a lone office (VS Code) leads.
+  private petLeader = true;
+  private onPetMove: ((move: PetMove) => void) | null = null;
+  private lastPetMoves = new Map<string, string>();
+  private pendingPetWalks = new Map<string, PetMove>();
+
+  /** Whether this office leads the pets (petLeader from the server). */
+  setPetLeader(lead: boolean): void {
+    if (lead && !this.petLeader) this.lastPetMoves.clear(); // report where they are
+    this.petLeader = lead;
+  }
+
+  /** Where the pet leader's moves go (the transport); null = nowhere. */
+  setPetMoveSink(onMove: ((move: PetMove) => void) | null): void {
+    this.onPetMove = onMove;
+  }
+
+  private reportPetMove(pet: Pet): void {
+    if (!this.onPetMove) return;
+    const end = pet.state !== PetState.IDLE ? pet.path[pet.path.length - 1] : undefined;
+    const col = end ? end.col : pet.tileCol;
+    const row = end ? end.row : pet.tileRow;
+    const dir = end ? undefined : pet.dir;
+    const key = `${col},${row},${dir ?? ''}`;
+    const prev = this.lastPetMoves.get(pet.id);
+    if (key === prev) return;
+    this.lastPetMoves.set(pet.id, key);
+    // A pet seen for the first time (just placed): put it there, don't walk it over.
+    this.onPetMove({
+      id: pet.id,
+      col,
+      row,
+      ...(dir !== undefined ? { dir } : {}),
+      ...(prev === undefined ? { instant: true } : {}),
+    });
+  }
+
+  /** The pet leader moved a pet (petWalked): follow it. */
+  applyPetWalk(id: string, col: number, row: number, dir?: number, instant = false): void {
+    if (this.petLeader) return;
+    const pet = this.pets.find((p) => p.id === id);
+    if (!pet) {
+      this.pendingPetWalks.set(id, { id, col, row, dir });
+      return;
+    }
+    pet.remoteDir = dir as Direction | undefined;
+    const settle = (): void => {
+      pet.path = [];
+      pet.moveProgress = 0;
+      pet.state = PetState.IDLE;
+      pet.frame = 0;
+      pet.frameTimer = 0;
+      if (dir !== undefined) pet.dir = dir as Direction;
+    };
+    if (instant) {
+      pet.tileCol = col;
+      pet.tileRow = row;
+      pet.x = col * TILE_SIZE + TILE_SIZE / 2;
+      pet.y = row * TILE_SIZE + TILE_SIZE / 2;
+      settle();
+      return;
+    }
+    if (pet.tileCol === col && pet.tileRow === row && pet.path.length === 0) {
+      settle();
+      return;
+    }
+    const path = findPath(pet.tileCol, pet.tileRow, col, row, this.tileMap, this.blockedTiles);
+    if (path.length === 0) return;
+    pet.path = path;
+    pet.moveProgress = 0;
+    pet.state = PetState.WALK;
+    pet.frame = 0;
+    pet.frameTimer = 0;
   }
 
   setDrivenAgents(ids: number[]): void {

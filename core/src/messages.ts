@@ -28,6 +28,8 @@ export type ServerMessage =
   | AgentScreenThumbnail
   | AgentSpeech
   | AgentWalked
+  | PetWalked
+  | PetLeader
   | AgentDeskView
   | ClaimedAgents
   | AgentUsage
@@ -98,6 +100,7 @@ export type ClientMessage =
   | RequestDiagnostics
   | AgentSay
   | AgentWalk
+  | PetWalk
   | ClaimAgent;
 
 export interface ProviderCapabilities {
@@ -247,15 +250,29 @@ export interface AgentWalked {
   instant?: boolean;
 }
 
+export interface PetWalked {
+  type: 'petWalked';
+  id: string;
+  col: number;
+  row: number;
+  dir?: number;
+  instant?: boolean;
+}
+
+export interface PetLeader {
+  type: 'petLeader';
+  lead: boolean;
+}
+
 export interface AgentDeskView {
   type: 'agentDeskView';
   id: number;
-  kind: AnonymousSchema_89;
+  kind: AnonymousSchema_97;
   title: string;
   lines: string[];
 }
 
-export type AnonymousSchema_89 = 'file' | 'command' | 'web' | 'terminal';
+export type AnonymousSchema_97 = 'file' | 'command' | 'web' | 'terminal';
 
 export interface ClaimedAgents {
   type: 'claimedAgents';
@@ -788,6 +805,15 @@ export interface AgentWalk {
   col: number;
   row: number;
   seatId?: string;
+}
+
+export interface PetWalk {
+  type: 'petWalk';
+  id: string;
+  col: number;
+  row: number;
+  dir?: number;
+  instant?: boolean;
 }
 
 export interface ClaimAgent {

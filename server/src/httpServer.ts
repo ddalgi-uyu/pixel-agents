@@ -27,6 +27,7 @@ import {
 } from './constants.js';
 import { applyReportedContext } from './contextUsage.js';
 import { latestDeskViews } from './deskView.js';
+import { addPetCandidate, dropPetCandidate, latestPetWalks } from './petSync.js';
 import { hookProviderById } from './providers/index.js';
 import { registerTerminalRoutes } from './terminal/terminalRoutes.js';
 import type { TerminalSessions } from './terminal/terminalSessions.js';
@@ -470,10 +471,18 @@ function registerWebSocketRoute(
           }
         }
         if (msg.type === 'webviewReady') {
-          // Characters where everyone else sees them (shared movement).
+          // One office leads the pets; a read-only one only ever follows. Said
+          // BEFORE the pets' positions, which a leader would ignore.
+          if (privileged) addPetCandidate(socket, (m) => safeSend(socket, m));
+          else safeSend(socket, { type: 'petLeader', lead: false });
+          // Characters and pets where everyone else sees them (shared movement).
           for (const walk of latestAgentWalks(store)) {
             safeSend(socket, { type: 'agentWalked', ...walk, instant: true });
           }
+          for (const walk of latestPetWalks()) {
+            safeSend(socket, { type: 'petWalked', ...walk, instant: true });
+          }
+
           for (const [id, scr] of latestScreens) {
             if (store.has(id)) {
               safeSend(socket, {
@@ -492,6 +501,7 @@ function registerWebSocketRoute(
 
     socket.on('close', () => {
       openSockets.delete(socket);
+      dropPetCandidate(socket);
       // Its character now holds still in every office until its owner is back.
       if (dropWalkDriver(socket)) store.broadcast(claimedAgentsMessage(store));
       store.off('agentAdded', onAgentAdded);

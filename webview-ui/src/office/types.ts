@@ -339,6 +339,8 @@ export interface Pet {
   followDuration: number;
   /** Random [5, 15] limit; FOLLOW exits when followDuration >= this. */
   followDurationLimit: number;
+  /** Following the pet leader (shared office): the way to face on arrival. */
+  remoteDir?: Direction;
   /** Pet's heart-bubble overlay (set on click), or null. */
   bubbleType: 'heart' | null;
   /** Countdown timer for the heart bubble (mirrors character waiting bubble). */

@@ -308,6 +308,25 @@ export function updatePet(
 }
 
 /**
+ * A pet another office leads (shared office): it makes no choices of its own,
+ * only walks the path it was given (applyPetWalk) and idles on arrival.
+ */
+export function updateFollowedPet(pet: Pet, dt: number): void {
+  if (pet.state === PetState.IDLE) {
+    updateIdleAnimation(pet, dt);
+    return;
+  }
+  updateWalkAnimation(pet, dt);
+  movePetAlongPath(pet, dt);
+  if (pet.path.length === 0 && pet.moveProgress === 0) {
+    pet.state = PetState.IDLE;
+    if (pet.remoteDir !== undefined) pet.dir = pet.remoteDir;
+    pet.frame = 0;
+    pet.frameTimer = 0;
+  }
+}
+
+/**
  * Resolve the sprite for the pet's current state + direction + frame.
  * Returns null when sprites haven't loaded yet — renderer guards.
  */

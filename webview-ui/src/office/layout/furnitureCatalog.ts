@@ -270,6 +270,27 @@ export function buildDynamicCatalog(assets: LoadedAssetData): boolean {
     );
   }
 
+  // Every piece can be turned: one drawn from a single side (no rotation art)
+  // gets a mirrored copy as its other way round, through the same ":left"
+  // mirroring side views use. Pieces with on/off or animation frames keep
+  // their own variants and are left alone.
+  const stateful = new Set(
+    assets.catalog.filter((a) => a.state || a.animationGroup).map((a) => a.id),
+  );
+  for (const entry of [...allEntries]) {
+    if (rotationGroups.has(entry.type) || stateful.has(entry.type)) continue;
+    if (entry.type.endsWith(':left')) continue;
+    const flipped = `${entry.type}:left`;
+    allEntries.push({ ...entry, type: flipped, mirrorSide: true });
+    const rg: RotationGroup = {
+      orientations: ['front', 'left'],
+      members: { front: entry.type, left: flipped },
+    };
+    rotationGroups.set(entry.type, rg);
+    rotationGroups.set(flipped, rg);
+    nonFrontIds.add(flipped);
+  }
+
   // Track "on" variant IDs and animation frame IDs (non-first) to exclude from visible catalog
   const onStateIds = new Set<string>();
   for (const asset of assets.catalog) {

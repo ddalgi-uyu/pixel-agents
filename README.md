@@ -116,7 +116,7 @@ Only devices on your tailnet can reach it.
 
 ## Multi-user office: share one office with your friends (LAN) ✨
 
-> Added in this fork. Everyone runs their **own** Claude Code on their **own** machine, and every session appears as a character in one shared office. Only activity events are sent to the host: what your agent is doing, which tool it is using, and whatever you choose to say. Your chats stay on your machine.
+> Added in this fork. Everyone runs their **own** Claude Code on their **own** machine, and every session appears as a character in one shared office. **What everyone with the token can see:** for friends' sessions, what each tool was given (the file, command or URL) and whatever they say in the chat. For the **host's** sessions, more: the office reads the host's transcripts, so the host's desk monitors show file contents, command output, and the start of the host's prompts and Claude's replies. Keep anything private in a session on a machine that isn't hosting.
 
 ```
  friend A (claude) ──hook──┐

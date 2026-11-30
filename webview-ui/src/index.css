@@ -8,6 +8,24 @@
   src: url('/fonts/FSPixelSansUnicode-Regular.ttf') format('truetype');
 }
 
+/* Chinese (and other CJK) characters: the pixel font has none, so the browser
+   would borrow a system font at full size, towering over the pixel letters
+   beside them. This face, under the same family name and only for CJK code
+   points, scales the system's CJK font down to the pixel font's x-height. */
+@font-face {
+  font-family: 'FS Pixel Sans';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src:
+    local('Noto Sans CJK TC'), local('NotoSansCJKtc-Regular'), local('Noto Sans TC'),
+    local('PingFang TC'), local('PingFangTC-Regular'), local('Microsoft JhengHei'),
+    local('Heiti TC'), local('Source Han Sans TC'), local('Noto Sans CJK SC'),
+    local('NotoSansCJKsc-Regular'), local('Microsoft YaHei'), local('PingFang SC');
+  unicode-range: U+2E80-9FFF, U+F900-FAFF, U+FE30-FE4F, U+FF00-FFEF;
+  size-adjust: 72%;
+}
+
 :root {
   /* Core palette */
   --color-bg: #1e1e2e;

@@ -15,6 +15,7 @@ import {
   PET_THUMB_SCALE_MARGIN,
   PET_THUMB_ZOOM,
 } from '../../constants.js';
+import { useT } from '../../i18n.js';
 import { getColorizedSprite } from '../colorize.js';
 import { getColorizedFloorSprite, getFloorPatternCount, hasFloorSprites } from '../floorTiles.js';
 import type { FurnitureCategory, LoadedAssetData } from '../layout/furnitureCatalog.js';
@@ -134,6 +135,7 @@ export function EditorToolbar({
   onAreaMappingChange,
   className = '',
 }: EditorToolbarProps) {
+  const t = useT();
   const [activeCategory, setActiveCategory] = useState<FurniturePanelCategory>('desks');
   const [showColor, setShowColor] = useState(false);
   const [showWallColor, setShowWallColor] = useState(false);
@@ -253,32 +255,36 @@ export function EditorToolbar({
           size="md"
           onClick={() => onToolChange(EditTool.FURNITURE_PLACE)}
           title="Place furniture"
+          icon="furniture"
         >
-          Furniture
+          {t('edFurniture')}
         </Button>
         <Button
           variant={isFloorActive ? 'active' : 'default'}
           size="md"
           onClick={() => onToolChange(EditTool.TILE_PAINT)}
           title="Paint floor tiles"
+          icon="floor"
         >
-          Floor
+          {t('edFloor')}
         </Button>
         <Button
           variant={isWallActive ? 'active' : 'default'}
           size="md"
           onClick={() => onToolChange(EditTool.WALL_PAINT)}
           title="Paint walls (click to toggle)"
+          icon="walls"
         >
-          Walls
+          {t('edWalls')}
         </Button>
         <Button
           variant={isPetsActive ? 'active' : 'default'}
           size="md"
           onClick={() => onToolChange(EditTool.PETS)}
           title="Place pets"
+          icon="paw"
         >
-          Pets
+          {t('edPets')}
         </Button>
         {areasAvailable && (
           <Button
@@ -286,8 +292,9 @@ export function EditorToolbar({
             size="md"
             onClick={() => onToolChange(EditTool.AREA_PAINT)}
             title="Define folder-bound areas — agents spawn in their folder's area"
+            icon="area"
           >
-            Areas
+            {t('edAreas')}
           </Button>
         )}
         <Button
@@ -295,8 +302,9 @@ export function EditorToolbar({
           size="md"
           onClick={() => onToolChange(EditTool.ERASE)}
           title="Erase tiles to void"
+          icon="eraser"
         >
-          Erase
+          {t('edErase')}
         </Button>
       </div>
 
@@ -319,7 +327,7 @@ export function EditorToolbar({
               onClick={() => setShowColor((v) => !v)}
               title="Adjust floor color"
             >
-              Color
+              {t('edColor')}
             </Button>
           </div>
 
@@ -363,7 +371,7 @@ export function EditorToolbar({
               onClick={() => setShowWallColor((v) => !v)}
               title="Adjust wall color"
             >
-              Color
+              {t('edColor')}
             </Button>
           </div>
 
@@ -489,7 +497,7 @@ export function EditorToolbar({
                   }
                 }}
               >
-                {cat.label}
+                {t(`cat${cat.id[0].toUpperCase()}${cat.id.slice(1)}`)}
               </Button>
             ))}
             {carpetVariantCount > 0 && (
@@ -502,7 +510,7 @@ export function EditorToolbar({
                 }}
                 title="Paint carpets"
               >
-                Carpet
+                {t('catCarpet')}
               </Button>
             )}
             <div className="w-[1px] h-14 bg-white/15 mx-2 shrink-0" />
@@ -526,7 +534,7 @@ export function EditorToolbar({
                   : 'Adjust color for new furniture'
               }
             >
-              Color
+              {t('edColor')}
             </Button>
             {/* Copy — the eyedropper tools, named for what they do: take the
                 settings off something already placed. */}
@@ -543,7 +551,7 @@ export function EditorToolbar({
                 }
                 title="Copy carpet variant + colors from existing tile (P)"
               >
-                Copy
+                {t('edCopy')}
               </Button>
             ) : (
               <Button
@@ -552,7 +560,7 @@ export function EditorToolbar({
                 onClick={() => onToolChange(EditTool.FURNITURE_PICK)}
                 title="Copy furniture type from placed item"
               >
-                Copy
+                {t('edCopy')}
               </Button>
             )}
           </div>

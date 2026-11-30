@@ -1,6 +1,7 @@
 import { useState } from 'react';
 
 import type { useEditorActions } from '../hooks/useEditorActions.js';
+import { useT } from '../i18n.js';
 import type { EditorState } from '../office/editor/editorState.js';
 import { Button } from './ui/Button.js';
 
@@ -10,6 +11,7 @@ interface EditActionBarProps {
 }
 
 export function EditActionBar({ editor, editorState: es }: EditActionBarProps) {
+  const t = useT();
   const [showResetConfirm, setShowResetConfirm] = useState(false);
 
   const undoDisabled = es.undoStack.length === 0;
@@ -24,7 +26,7 @@ export function EditActionBar({ editor, editorState: es }: EditActionBarProps) {
         title="Undo (Ctrl+Z)"
         icon="undo"
       >
-        Undo
+        {t('edUndo')}
       </Button>
       <Button
         variant={redoDisabled ? 'disabled' : 'default'}
@@ -33,7 +35,7 @@ export function EditActionBar({ editor, editorState: es }: EditActionBarProps) {
         title="Redo (Ctrl+Y)"
         icon="redo"
       >
-        Redo
+        {t('edRedo')}
       </Button>
       <Button
         variant="default"
@@ -42,7 +44,7 @@ export function EditActionBar({ editor, editorState: es }: EditActionBarProps) {
         title="Save layout"
         icon="save"
       >
-        Save
+        {t('edSave')}
       </Button>
       {!showResetConfirm ? (
         <Button
@@ -52,11 +54,11 @@ export function EditActionBar({ editor, editorState: es }: EditActionBarProps) {
           title="Reset to last saved layout"
           icon="reset"
         >
-          Reset
+          {t('edReset')}
         </Button>
       ) : (
         <div className="flex gap-4 items-center">
-          <span className="text-base text-reset-text">Reset?</span>
+          <span className="text-base text-reset-text">{t('edResetQ')}</span>
           <Button
             variant="default"
             size="md"
@@ -66,10 +68,10 @@ export function EditActionBar({ editor, editorState: es }: EditActionBarProps) {
               editor.handleReset();
             }}
           >
-            Yes
+            {t('yes')}
           </Button>
           <Button variant="default" size="md" onClick={() => setShowResetConfirm(false)}>
-            No
+            {t('no')}
           </Button>
         </div>
       )}

@@ -11,6 +11,30 @@ const KEY = 'pixelAgentsLang';
 
 // Translations for the LAN-multiplayer UI (expand as more of the app is covered).
 const STR: Record<string, Record<Lang, string>> = {
+  // Layout editor
+  edFurniture: { en: 'Furniture', 'zh-TW': '家具' },
+  edFloor: { en: 'Floor', 'zh-TW': '地板' },
+  edWalls: { en: 'Walls', 'zh-TW': '牆壁' },
+  edPets: { en: 'Pets', 'zh-TW': '寵物' },
+  edAreas: { en: 'Areas', 'zh-TW': '區域' },
+  edErase: { en: 'Erase', 'zh-TW': '清除' },
+  edColor: { en: 'Color', 'zh-TW': '顏色' },
+  edCopy: { en: 'Copy', 'zh-TW': '複製' },
+  catDesks: { en: 'Desks', 'zh-TW': '桌子' },
+  catChairs: { en: 'Chairs', 'zh-TW': '椅子' },
+  catStorage: { en: 'Storage', 'zh-TW': '收納' },
+  catElectronics: { en: 'Tech', 'zh-TW': '電子' },
+  catDecor: { en: 'Decor', 'zh-TW': '裝飾' },
+  catWall: { en: 'Wall', 'zh-TW': '牆面' },
+  catMisc: { en: 'Misc', 'zh-TW': '雜項' },
+  catCarpet: { en: 'Carpet', 'zh-TW': '地毯' },
+  edUndo: { en: 'Undo', 'zh-TW': '復原' },
+  edRedo: { en: 'Redo', 'zh-TW': '重做' },
+  edSave: { en: 'Save', 'zh-TW': '儲存' },
+  edReset: { en: 'Reset', 'zh-TW': '重置' },
+  edResetQ: { en: 'Reset?', 'zh-TW': '要重置嗎？' },
+  yes: { en: 'Yes', 'zh-TW': '是' },
+  no: { en: 'No', 'zh-TW': '否' },
   whoAreYou: { en: 'Who are you?', 'zh-TW': '你是誰？' },
   pickYourCharacter: {
     en: 'Pick your character — the agent that is you in this office.',

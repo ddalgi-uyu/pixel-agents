@@ -24,6 +24,9 @@ export interface OfficeCursorState {
   tile: OfficeCursorTile | null;
   getSeatAtTile: (col: number, row: number) => string | null;
   getSeat: (seatId: string) => OfficeCursorSeat | undefined;
+  /** Optional: whether the selected character may take this seat (a seat held
+   *  only by an off-map session counts as free). Defaults to !seat.assigned. */
+  isSeatFree?: (seatId: string) => boolean;
   getCharacter: (id: number) => OfficeCursorCharacter | undefined;
 }
 
@@ -48,7 +51,8 @@ export function computeNormalModeCursor(state: OfficeCursorState): OfficeCursor 
       const seat = state.getSeat(seatId);
       if (seat) {
         const selectedCh = state.getCharacter(state.selectedAgentId);
-        if (!seat.assigned || (selectedCh && selectedCh.seatId === seatId)) {
+        const free = state.isSeatFree ? state.isSeatFree(seatId) : !seat.assigned;
+        if (free || (selectedCh && selectedCh.seatId === seatId)) {
           return 'pointer';
         }
       }

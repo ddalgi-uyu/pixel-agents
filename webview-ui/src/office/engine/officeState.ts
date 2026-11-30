@@ -3,6 +3,8 @@ import {
   CHARACTER_HIT_HALF_WIDTH,
   CHARACTER_HIT_HEIGHT,
   CHARACTER_SITTING_OFFSET_PX,
+  DESK_PC_SCREEN,
+  DESK_PC_SIDE_SCREEN,
   DISMISS_BUBBLE_FAST_FADE_SEC,
   FURNITURE_ANIM_INTERVAL_SEC,
   GREETER_ID,
@@ -665,17 +667,35 @@ export class OfficeState {
   }
 
   /** Reassign an agent from their current seat to a new seat */
+  /** The character holding a seat, if any. */
+  private seatHolder(seatId: string): Character | undefined {
+    for (const c of this.characters.values()) if (c.seatId === seatId) return c;
+    return undefined;
+  }
+
+  /** Whether `agentId` may take this seat: nobody holds it, or only a
+   *  character that isn't on the map (a session nobody has claimed) does. */
+  isSeatFree(seatId: string, agentId: number): boolean {
+    const seat = this.seats.get(seatId);
+    if (!seat) return false;
+    if (!seat.assigned) return true;
+    const holder = this.seatHolder(seatId);
+    return !holder || holder.id === agentId || !this.isCharacterVisible(holder);
+  }
+
   reassignSeat(agentId: number, seatId: string): void {
     const ch = this.characters.get(agentId);
     if (!ch) return;
-    // Unassign old seat
-    if (ch.seatId) {
+    const seat = this.seats.get(seatId);
+    if (!seat || !this.isSeatFree(seatId, agentId)) return;
+    // A hidden (unclaimed) holder swaps: it gets this character's old seat.
+    const holder = this.seatHolder(seatId);
+    if (holder && holder.id !== agentId) {
+      holder.seatId = ch.seatId;
+    } else if (ch.seatId) {
       const old = this.seats.get(ch.seatId);
       if (old) old.assigned = false;
     }
-    // Assign new seat
-    const seat = this.seats.get(seatId);
-    if (!seat || seat.assigned) return;
     seat.assigned = true;
     ch.seatId = seatId;
     // Pathfind to new seat (unblock own seat tile for this query)
@@ -1207,13 +1227,19 @@ export class OfficeState {
     const pc = this.layout.furniture.find((f) => f.uid === pcUid);
     const entry = pc ? getCatalogEntry(pc.type) : undefined;
     if (!pc || !entry) return null;
-    return {
-      x: pc.col * TILE_SIZE,
-      y: pc.row * TILE_SIZE,
-      w: entry.sprite[0]?.length ?? TILE_SIZE,
-      // Only the front PC's screen faces the viewer (its pixels: DESK_PC_SCREEN).
-      front: pc.type.startsWith('PC_FRONT'),
-    };
+    // The screen's pixels in the PC sprite: the front PC's faces the viewer,
+    // a side PC shows a sliver of its screen (mirrored for the left variant),
+    // a back PC none.
+    const spriteW = entry.sprite[0]?.length ?? TILE_SIZE;
+    let r: { x: number; y: number; w: number; h: number } | null = null;
+    if (pc.type.startsWith('PC_FRONT')) r = DESK_PC_SCREEN;
+    else if (pc.type.startsWith('PC_SIDE')) {
+      r = pc.type.endsWith(':left')
+        ? { ...DESK_PC_SIDE_SCREEN, x: spriteW - DESK_PC_SIDE_SCREEN.x - DESK_PC_SIDE_SCREEN.w }
+        : DESK_PC_SIDE_SCREEN;
+    }
+    if (!r) return null;
+    return { x: pc.col * TILE_SIZE + r.x, y: pc.row * TILE_SIZE + r.y, w: r.w, h: r.h };
   }
 
   /** What an agent is working on, for its desk monitor. */

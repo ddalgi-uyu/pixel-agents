@@ -21,8 +21,6 @@ import {
   CHARACTER_Z_SORT_OFFSET,
   DELETE_BUTTON_BG,
   DELETE_BUTTON_HOVER_BG,
-  DESK_MONITOR_GAP_PX,
-  DESK_PC_SCREEN,
   DESK_PC_SPRITE_H,
   FALLBACK_FLOOR_COLOR,
   GHOST_BORDER_HOVER_FILL,
@@ -38,9 +36,6 @@ import {
   OUTLINE_Z_SORT_OFFSET,
   ROTATE_BUTTON_BG,
   ROTATE_BUTTON_HOVER_BG,
-  SCREEN_MONITOR_ASPECT,
-  SCREEN_MONITOR_FRAME_COLOR,
-  SCREEN_MONITOR_WIDTH_SCALE,
   SEAT_AVAILABLE_COLOR,
   SEAT_BUSY_COLOR,
   SEAT_OWN_COLOR,
@@ -501,42 +496,20 @@ export function renderScene(
     // The live screen shows only at the character's desk PC; a character
     // with no desk PC shows none (nothing floats over its head).
     const desk = ch.deskScreen;
+    // The agent's desk view, drawn in its desk PC's own screen pixels (no
+    // monitor floats above it); clicking that screen opens it large.
     if (ch.deskView && desk) {
       const view = deskViewCanvas(ch.deskView);
-      const mw = Math.round(cached.width * SCREEN_MONITOR_WIDTH_SCALE);
-      const mh = Math.round(mw * SCREEN_MONITOR_ASPECT);
-      // The monitor stands just above the character's desk PC, and a front
-      // PC also shows the view in its own screen pixels.
-      const mx = Math.round(offsetX + (desk.x + desk.w / 2) * zoom - mw / 2);
-      const my = Math.round(offsetY + desk.y * zoom - mh - DESK_MONITOR_GAP_PX * zoom);
-      if (desk.front) {
-        const sx = Math.round(offsetX + (desk.x + DESK_PC_SCREEN.x) * zoom);
-        const sy = Math.round(offsetY + (desk.y + DESK_PC_SCREEN.y) * zoom);
-        const sw = DESK_PC_SCREEN.w * zoom;
-        const sh = DESK_PC_SCREEN.h * zoom;
-        monitorHitRects.set(-ch.id - 0.5, { id: ch.id, x: sx, y: sy, w: sw, h: sh });
-        drawables.push({
-          // Just in front of the PC it is drawn on (surface items sort at
-          // their sprite's bottom edge or above).
-          zY: desk.y + DESK_PC_SPRITE_H + 0.6,
-          draw: (c) => c.drawImage(view, sx, sy, sw, sh),
-        });
-      }
-      const border = Math.max(1, Math.round(zoom / 2));
-      monitorHitRects.set(ch.id, {
-        id: ch.id,
-        x: mx - border,
-        y: my - border,
-        w: mw + border * 2,
-        h: mh + border * 2,
-      });
+      const sx = Math.round(offsetX + desk.x * zoom);
+      const sy = Math.round(offsetY + desk.y * zoom);
+      const sw = desk.w * zoom;
+      const sh = desk.h * zoom;
+      monitorHitRects.set(ch.id, { id: ch.id, x: sx, y: sy, w: sw, h: sh });
       drawables.push({
-        zY: charZY + 100000, // float above nearby entities
-        draw: (c) => {
-          c.fillStyle = SCREEN_MONITOR_FRAME_COLOR;
-          c.fillRect(mx - border, my - border, mw + border * 2, mh + border * 2);
-          c.drawImage(view, mx, my, mw, mh);
-        },
+        // Just in front of the PC it is drawn on (surface items sort at
+        // their sprite's bottom edge or above).
+        zY: desk.y - (desk.y % TILE_SIZE) + DESK_PC_SPRITE_H + 0.6,
+        draw: (c) => c.drawImage(view, sx, sy, sw, sh),
       });
     }
 

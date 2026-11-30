@@ -88,14 +88,11 @@ export const GHOST_VALID_TINT = '#00ff00';
 export const GHOST_INVALID_TINT = '#ff0000';
 export const SELECTION_HIGHLIGHT_COLOR = '#007fd4';
 
-// Live screen "monitor" floating above a character (Feature B)
-export const SCREEN_MONITOR_FRAME_COLOR = '#0a0a14';
-export const SCREEN_MONITOR_WIDTH_SCALE = 2.6; // monitor width = char sprite width × this
-export const SCREEN_MONITOR_ASPECT = 9 / 16; // height / width
-/** A desk's screen monitor stands this many sprite px above its PC. */
-export const DESK_MONITOR_GAP_PX = 1;
+// Live screens: an agent's desk view drawn in its desk PC's screen
 /** The front PC sprite's screen, in its own pixels (PC_FRONT_*.png, 16×32). */
 export const DESK_PC_SCREEN = { x: 3, y: 5, w: 10, h: 5 } as const;
+/** The side PC's visible sliver of screen (PC_SIDE.png; mirrored for :left). */
+export const DESK_PC_SIDE_SCREEN = { x: 6, y: 4, w: 3, h: 4 } as const;
 export const DESK_PC_SPRITE_H = 32;
 /** Height of the DOM status/name label stack above a character, in CSS px —
  *  canvas drawings (monitor, speech) clear this fixed amount, not a zoom-scaled

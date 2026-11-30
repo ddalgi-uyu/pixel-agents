@@ -207,9 +207,9 @@ export interface Character extends Blinker {
   deskView?: DeskView | null;
   /** The PC at this character's desk (its seat's workstation), where its live
    *  screen shows: the PC sprite's top-left and width in world px, and whether
-   *  its screen faces the viewer. null = no desk PC (the screen floats over the
-   *  character instead). Refreshed every frame while a screen is set. */
-  deskScreen?: { x: number; y: number; w: number; front: boolean } | null;
+   *  the PC sprite's screen area in world px. null = no desk PC, or one whose
+   *  screen faces away. Refreshed every frame while a desk view is set. */
+  deskScreen?: { x: number; y: number; w: number; h: number } | null;
   /** A custom thing this character is "saying" (speech bubble), or null. */
   speech?: string | null;
   /** This agent's own 5-hour plan usage, 0-100, or null when unreported. */

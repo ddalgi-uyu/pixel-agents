@@ -525,6 +525,9 @@ export function OfficeCanvas({
                 tile,
                 getSeatAtTile: (col, row) => officeState.getSeatAtTile(col, row),
                 getSeat: (seatId) => officeState.seats.get(seatId),
+                isSeatFree: (seatId) =>
+                  officeState.selectedAgentId !== null &&
+                  officeState.isSeatFree(seatId, officeState.selectedAgentId),
                 getCharacter: (id) => officeState.characters.get(id),
               });
       }
@@ -718,7 +721,21 @@ export function OfficeCanvas({
     (clientX: number, clientY: number): boolean => {
       if (meId === null || !officeState.characters.has(meId)) return false;
       const tile = screenToTile(clientX, clientY);
-      return tile ? officeState.walkToTile(meId, tile.col, tile.row) : false;
+      if (!tile) return false;
+      // A chair: sit down there (your own, or a free one).
+      const seatId = officeState.getSeatAtTile(tile.col, tile.row);
+      if (seatId) {
+        if (officeState.characters.get(meId)?.seatId === seatId) {
+          officeState.sendToSeat(meId);
+          return true;
+        }
+        if (officeState.isSeatFree(seatId, meId)) {
+          officeState.reassignSeat(meId, seatId);
+          transport.send({ type: 'saveAgentSeats', seats: officeState.getPersistableSeats() });
+          return true;
+        }
+      }
+      return officeState.walkToTile(meId, tile.col, tile.row);
     },
     [meId, officeState, screenToTile],
   );
@@ -796,7 +813,7 @@ export function OfficeCanvas({
                   officeState.cameraFollowId = null;
                   panRef.current = homePan(officeState.getLayout(), zoom);
                   return;
-                } else if (!seat.assigned) {
+                } else if (officeState.isSeatFree(seatId, officeState.selectedAgentId)) {
                   // Clicked available seat — reassign
                   officeState.reassignSeat(officeState.selectedAgentId, seatId);
                   officeState.selectedAgentId = null;

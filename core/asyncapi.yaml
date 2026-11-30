@@ -104,6 +104,7 @@ components:
         - $ref: '#/components/schemas/AgentScreenThumbnail'
         # Custom speech
         - $ref: '#/components/schemas/AgentSpeech'
+        - $ref: '#/components/schemas/AgentDeskView'
         # Claimed characters (one per user)
         - $ref: '#/components/schemas/ClaimedAgents'
         # Per-agent plan usage (5-hour window, from that agent's own account)
@@ -407,6 +408,30 @@ components:
         text:
           type: string
           description: The speech text, or an empty string to clear the bubble.
+
+    AgentDeskView:
+      description: >-
+        What an agent is working on, for the monitor at its desk: the file it
+        edits or reads, the command it runs (with output), the page it fetches,
+        or else its session's terminal log. Built from the agent's activity,
+        never a screen capture. Privileged sockets only (code, output).
+      type: object
+      additionalProperties: false
+      required: [type, id, kind, title, lines]
+      properties:
+        type:
+          const: agentDeskView
+        id:
+          type: integer
+        kind:
+          type: string
+          enum: [file, command, web, terminal]
+        title:
+          type: string
+        lines:
+          type: array
+          items:
+            type: string
 
     AgentToolStart:
       description: Agent began executing a tool.

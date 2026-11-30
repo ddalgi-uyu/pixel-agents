@@ -34,6 +34,8 @@ interface StoredUsage extends ReportedUsage {
 export const PRIVILEGED_BROADCAST_TYPES: ReadonlySet<string> = new Set([
   'usageLimits',
   'usageBridgeStatus',
+  // An agent's desk view carries code and command output.
+  'agentDeskView',
 ]);
 
 let cache: Record<string, StoredUsage> | null = null;

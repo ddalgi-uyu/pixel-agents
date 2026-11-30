@@ -1,8 +1,7 @@
 import * as fs from 'fs';
-
-import { HOOK_API_PREFIX } from '../../../../constants.js';
 import * as os from 'os';
 
+import { HOOK_API_PREFIX } from '../../../../constants.js';
 import { liveServers, postToServer, remoteServers } from './serverRegistry.js';
 
 /** Per-server POST timeout. */

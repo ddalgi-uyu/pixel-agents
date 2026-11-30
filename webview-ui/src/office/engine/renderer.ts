@@ -40,9 +40,6 @@ import {
   ROTATE_BUTTON_HOVER_BG,
   SCREEN_MONITOR_ASPECT,
   SCREEN_MONITOR_FRAME_COLOR,
-  SCREEN_MONITOR_TITLE_BG_COLOR,
-  SCREEN_MONITOR_TITLE_FONT,
-  SCREEN_MONITOR_TITLE_TEXT_COLOR,
   SCREEN_MONITOR_WIDTH_SCALE,
   SEAT_AVAILABLE_COLOR,
   SEAT_BUSY_COLOR,
@@ -80,6 +77,7 @@ import type {
 import { CharacterState, TILE_SIZE, TileType } from '../types.js';
 import { getWallInstances, hasWallSprites, wallColorToHex } from '../wallTiles.js';
 import { getCharacterSprite } from './characters.js';
+import { deskViewCanvas } from './deskViewCanvas.js';
 import { renderMatrixEffect } from './matrixEffect.js';
 import { getPetSpriteData } from './petEntity.js';
 import type {
@@ -90,23 +88,6 @@ import type {
   RotateButtonBounds,
 } from './selectionButtons.js';
 import { buttonGeometry, placeSelectionButtons, restingBounds } from './selectionButtons.js';
-
-// ── Live screen thumbnails (Feature B) ──────────────────────────
-// Decode each agent's latest thumbnail data URL into an <img> once, keyed by
-// agent id; a changed URL replaces the entry. Drawn only once it has loaded.
-const screenImageCache = new Map<number, { url: string; img: HTMLImageElement }>();
-function getScreenImage(id: number, url: string): HTMLImageElement | null {
-  let entry = screenImageCache.get(id);
-  if (!entry || entry.url !== url) {
-    const img = new Image();
-    img.src = url;
-    entry = { url, img };
-    screenImageCache.set(id, entry);
-  }
-  // Checked every frame: `complete` flips true once the data URL has decoded,
-  // without relying on an onload callback (which headless virtual-time skips).
-  return entry.img.complete && entry.img.naturalWidth > 0 ? entry.img : null;
-}
 
 /** Where each live screen was drawn this frame (canvas device px), for the
  *  canvas's click-to-enlarge hit test. Keyed by a per-drawing key; `id` is the
@@ -520,15 +501,15 @@ export function renderScene(
     // The live screen shows only at the character's desk PC; a character
     // with no desk PC shows none (nothing floats over its head).
     const desk = ch.deskScreen;
-    if (ch.screenImage && desk) {
-      const scrImg = getScreenImage(ch.id, ch.screenImage);
+    if (ch.deskView && desk) {
+      const view = deskViewCanvas(ch.deskView);
       const mw = Math.round(cached.width * SCREEN_MONITOR_WIDTH_SCALE);
       const mh = Math.round(mw * SCREEN_MONITOR_ASPECT);
       // The monitor stands just above the character's desk PC, and a front
-      // PC also shows the screen in its own pixels.
+      // PC also shows the view in its own screen pixels.
       const mx = Math.round(offsetX + (desk.x + desk.w / 2) * zoom - mw / 2);
       const my = Math.round(offsetY + desk.y * zoom - mh - DESK_MONITOR_GAP_PX * zoom);
-      if (desk.front && scrImg) {
+      if (desk.front) {
         const sx = Math.round(offsetX + (desk.x + DESK_PC_SCREEN.x) * zoom);
         const sy = Math.round(offsetY + (desk.y + DESK_PC_SCREEN.y) * zoom);
         const sw = DESK_PC_SCREEN.w * zoom;
@@ -538,7 +519,7 @@ export function renderScene(
           // Just in front of the PC it is drawn on (surface items sort at
           // their sprite's bottom edge or above).
           zY: desk.y + DESK_PC_SPRITE_H + 0.6,
-          draw: (c) => c.drawImage(scrImg, sx, sy, sw, sh),
+          draw: (c) => c.drawImage(view, sx, sy, sw, sh),
         });
       }
       const border = Math.max(1, Math.round(zoom / 2));
@@ -549,28 +530,12 @@ export function renderScene(
         w: mw + border * 2,
         h: mh + border * 2,
       });
-      const app = ch.screenApp;
-      const titleH = app ? Math.max(8, Math.round(mh * 0.22)) : 0;
       drawables.push({
         zY: charZY + 100000, // float above nearby entities
         draw: (c) => {
           c.fillStyle = SCREEN_MONITOR_FRAME_COLOR;
           c.fillRect(mx - border, my - border, mw + border * 2, mh + border * 2);
-          if (scrImg) c.drawImage(scrImg, mx, my, mw, mh);
-          if (app) {
-            // Window-style title bar across the top with the app label.
-            c.fillStyle = SCREEN_MONITOR_TITLE_BG_COLOR;
-            c.fillRect(mx, my, mw, titleH);
-            c.fillStyle = SCREEN_MONITOR_TITLE_TEXT_COLOR;
-            c.font = `${Math.max(7, titleH - 3)}px ${SCREEN_MONITOR_TITLE_FONT}`;
-            c.textBaseline = 'middle';
-            c.save();
-            c.beginPath();
-            c.rect(mx, my, mw, titleH);
-            c.clip();
-            c.fillText(app, mx + 3, my + titleH / 2);
-            c.restore();
-          }
+          c.drawImage(view, mx, my, mw, mh);
         },
       });
     }

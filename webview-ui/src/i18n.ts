@@ -33,7 +33,10 @@ const STR: Record<string, Record<Lang, string>> = {
   edit: { en: 'Edit', 'zh-TW': '編輯' },
   cancel: { en: 'Cancel', 'zh-TW': '取消' },
   close: { en: 'Close', 'zh-TW': '關閉' },
-  screenEnded: { en: 'This screen is no longer being shared.', 'zh-TW': '這個畫面已停止分享。' },
+  screenEnded: {
+    en: 'Nothing to show for this agent yet.',
+    'zh-TW': '這個 agent 目前沒有可顯示的內容。',
+  },
   pickLater: { en: 'Pick your character', 'zh-TW': '選擇你的角色' },
 };
 

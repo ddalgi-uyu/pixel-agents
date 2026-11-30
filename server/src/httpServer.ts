@@ -22,6 +22,7 @@ import {
   WS_CLOSE_UNAUTHORIZED,
 } from './constants.js';
 import { applyReportedContext } from './contextUsage.js';
+import { latestDeskViews } from './deskView.js';
 import { hookProviderById } from './providers/index.js';
 import { registerTerminalRoutes } from './terminal/terminalRoutes.js';
 import type { TerminalSessions } from './terminal/terminalSessions.js';
@@ -449,6 +450,11 @@ function registerWebSocketRoute(
         });
         // Replay the latest cached screen thumbnails to a (re)connecting office,
         // after its existingAgents snapshot has rebuilt the characters.
+        if (msg.type === 'webviewReady' && privileged) {
+          for (const [id, view] of latestDeskViews()) {
+            if (store.has(id)) safeSend(socket, { type: 'agentDeskView', id, ...view });
+          }
+        }
         if (msg.type === 'webviewReady') {
           for (const [id, scr] of latestScreens) {
             if (store.has(id)) {

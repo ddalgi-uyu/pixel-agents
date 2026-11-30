@@ -241,3 +241,13 @@ export const MAX_CARD_ORDER_LENGTH = 1_000;
 
 /** How often the server re-checks which sessions are running (Who-are-you lists only those). */
 export const LIVE_AGENTS_POLL_MS = 3000;
+
+// ── Desk view (deskView.ts): what an agent works on, on its desk monitor ──
+/** Lines a desk view carries (a file's top, a command's last lines, the log's end). */
+export const DESK_VIEW_MAX_LINES = 40;
+/** The terminal log kept per agent. */
+export const DESK_VIEW_LOG_MAX_LINES = 200;
+/** Longer lines are cut (with …). */
+export const DESK_VIEW_LINE_MAX_CHARS = 160;
+/** A burst of transcript lines is sent as one view after this delay. */
+export const DESK_VIEW_SEND_DELAY_MS = 300;

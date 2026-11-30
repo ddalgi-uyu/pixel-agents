@@ -3,6 +3,7 @@ import * as path from 'path';
 import type { AgentEvent, HookProvider } from '../../core/src/provider.js';
 import type { AgentStateStore } from './agentStateStore.js';
 import { SESSION_END_GRACE_MS } from './constants.js';
+import { deskToolStart, deskTurnEnd } from './deskView.js';
 import { pathsMatch } from './pathKey.js';
 import type { SessionRouter } from './sessionRouter.js';
 import { getInlineTeammates, hasInlineTeammates, hasPromotedBackgroundAgent } from './teamUtils.js';
@@ -332,6 +333,16 @@ export class HookEventHandler {
       case 'sessionEnd':
         return this.handleSessionEnd(normEvent, agent, agentId);
       case 'toolStart':
+        // A hooks-only session has no transcript: its desk view comes from here.
+        if (agent.hooksOnly) {
+          deskToolStart(
+            agentId,
+            normEvent.toolId,
+            normEvent.toolName,
+            (normEvent.input as Record<string, unknown> | undefined) ?? {},
+            this.agents,
+          );
+        }
         return this.handlePreToolUse(normEvent, agent, agentId);
       case 'toolEnd':
         // Both PostToolUse and PostToolUseFailure normalize to toolEnd. Distinguishing
@@ -350,6 +361,7 @@ export class HookEventHandler {
         // Handles Stop AND Notification(idle_prompt) -- both normalize to turnEnd.
         // awaitingInput discriminates them: idle_prompt sets it (-> "Waiting for
         // input"), Stop leaves it absent (-> "Done").
+        if (agent.hooksOnly) deskTurnEnd(agentId, this.agents);
         return this.handleStop(agent, agentId, normEvent.awaitingInput === true);
       case 'subagentTurnEnd':
         // Handles TeammateIdle AND TaskCompleted -- both normalize here. The normalized

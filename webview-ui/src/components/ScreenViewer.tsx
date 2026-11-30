@@ -1,13 +1,14 @@
 import { useEffect, useState } from 'react';
 
-import { SCREEN_VIEWER_REFRESH_MS } from '../constants.js';
+import { DESK_VIEW_COLORS, DESK_VIEW_FONT, SCREEN_VIEWER_REFRESH_MS } from '../constants.js';
 import { useT } from '../i18n.js';
 import type { OfficeState } from '../office/engine/officeState.js';
 
 /**
- * A character's live screen, shown large (opened by clicking the monitor on
- * its desk). Keeps refreshing while open as new frames arrive; closes on the
- * ×, Escape, or a click outside the picture.
+ * What an agent is working on, shown large and readable (opened by clicking
+ * the monitor on its desk): the file, the command and its output, the page, or
+ * its terminal log. Keeps updating while open; closes on the ×, Escape, or a
+ * click outside it.
  */
 export function ScreenViewer({
   agentId,
@@ -34,9 +35,12 @@ export function ScreenViewer({
   }, [onClose]);
 
   const ch = getOfficeState().characters.get(agentId);
-  const image = ch?.screenImage;
+  const view = ch?.deskView;
   const who = getOfficeState().displayName(agentId) ?? `Agent ${agentId}`;
-  const title = ch?.screenApp ? `${who} · ${ch.screenApp}` : who;
+  const heading = view
+    ? `${who} · ${view.kind === 'command' ? `$ ${view.title}` : view.title}`
+    : who;
+  const pal = DESK_VIEW_COLORS[view?.kind ?? 'terminal'];
 
   return (
     <div
@@ -76,7 +80,7 @@ export function ScreenViewer({
           <span
             style={{ flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}
           >
-            {title}
+            {heading}
           </span>
           <button
             onClick={onClose}
@@ -95,18 +99,25 @@ export function ScreenViewer({
             ×
           </button>
         </div>
-        {image ? (
-          <img
-            src={image}
-            alt={title}
+        {view ? (
+          <pre
             style={{
-              display: 'block',
-              width: 'min(1280px, 94vw)',
-              maxHeight: '82dvh',
-              objectFit: 'contain',
-              background: 'var(--color-bg-dark)',
+              margin: 0,
+              width: 'min(1100px, 94vw)',
+              height: 'min(640px, 78dvh)',
+              overflow: 'auto',
+              padding: 12,
+              background: pal.bg,
+              color: pal.text,
+              fontFamily: DESK_VIEW_FONT,
+              fontSize: 13,
+              lineHeight: 1.45,
+              whiteSpace: 'pre-wrap',
+              wordBreak: 'break-word',
             }}
-          />
+          >
+            {view.lines.join('\n') || ' '}
+          </pre>
         ) : (
           <div style={{ padding: 24, color: 'var(--color-text-muted)', fontSize: 15 }}>
             {t('screenEnded')}

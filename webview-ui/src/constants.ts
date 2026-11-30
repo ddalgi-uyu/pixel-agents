@@ -101,9 +101,6 @@ export const DESK_PC_SPRITE_H = 32;
  *  canvas drawings (monitor, speech) clear this fixed amount, not a zoom-scaled
  *  one, so they sit just above the label at every zoom. */
 export const CHARACTER_LABEL_CLEARANCE_CSS_PX = 46;
-export const SCREEN_MONITOR_TITLE_BG_COLOR = '#1b1f2a';
-export const SCREEN_MONITOR_TITLE_TEXT_COLOR = '#ffffff';
-export const SCREEN_MONITOR_TITLE_FONT = '"FS Pixel Sans", monospace';
 
 // Custom speech bubbles (polish)
 export const SPEECH_DURATION_SEC = 6;
@@ -920,3 +917,45 @@ export const USER_WALK_HOLD_SEC = 30;
 
 /** How often the enlarged screen view re-reads the newest frame. */
 export const SCREEN_VIEWER_REFRESH_MS = 500;
+
+// ── Desk view (office/engine/deskViewCanvas.ts): what an agent works on ──
+export const DESK_VIEW_CANVAS_W = 480;
+export const DESK_VIEW_CANVAS_H = 270;
+export const DESK_VIEW_TITLE_H = 22;
+export const DESK_VIEW_LINE_H = 16;
+export const DESK_VIEW_FONT = 'ui-monospace, "DejaVu Sans Mono", Menlo, Consolas, monospace';
+/** Per kind: an editor, a shell, a browser page, the session's terminal. */
+export const DESK_VIEW_COLORS = {
+  file: {
+    bg: '#1e2233',
+    titleBg: '#2b3150',
+    title: '#c9d4ff',
+    text: '#e6e9f5',
+    dim: '#6c7393',
+    accent: '#8fb4ff',
+  },
+  command: {
+    bg: '#0b0e0b',
+    titleBg: '#18231a',
+    title: '#7dff9a',
+    text: '#cfe8d2',
+    dim: '#5d7362',
+    accent: '#7dff9a',
+  },
+  web: {
+    bg: '#f2f2f5',
+    titleBg: '#d9dbe5',
+    title: '#2a2f45',
+    text: '#24283a',
+    dim: '#7d8197',
+    accent: '#3d63d9',
+  },
+  terminal: {
+    bg: '#121218',
+    titleBg: '#22222c',
+    title: '#e8a76a',
+    text: '#d8d8e0',
+    dim: '#7a7a8c',
+    accent: '#9ecbff',
+  },
+} as const;

@@ -32,6 +32,7 @@ import { getPetCount, getPetName } from '../sprites/petSpriteData.js';
 import { getLoadedCharacterCount } from '../sprites/spriteData.js';
 import type {
   Character,
+  DeskView,
   FurnitureInstance,
   OfficeLayout,
   Pet,
@@ -1215,6 +1216,12 @@ export class OfficeState {
     };
   }
 
+  /** What an agent is working on, for its desk monitor. */
+  setAgentDeskView(id: number, view: DeskView): void {
+    const ch = this.characters.get(id);
+    if (ch) ch.deskView = view;
+  }
+
   /** Update an agent's live screen thumbnail (Feature B); empty string clears it. */
   setAgentScreen(id: number, image: string, app?: string): void {
     const ch = this.characters.get(id);
@@ -1254,7 +1261,7 @@ export class OfficeState {
 
     const toDelete: number[] = [];
     for (const ch of this.characters.values()) {
-      ch.deskScreen = ch.screenImage ? this.deskScreenOf(ch) : null;
+      ch.deskScreen = ch.deskView ? this.deskScreenOf(ch) : null;
       tickBlink(ch, dt, ch.state === CharacterState.TYPE);
       const effect = advanceMatrixEffect(ch, dt);
       if (effect !== 'none') {

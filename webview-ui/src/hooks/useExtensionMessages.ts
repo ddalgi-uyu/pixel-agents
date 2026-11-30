@@ -25,7 +25,7 @@ import {
   isSubagentToolName,
   setProviderCapabilities,
 } from '../office/toolUtils.js';
-import type { OfficeLayout, ToolActivity } from '../office/types.js';
+import type { DeskView, OfficeLayout, ToolActivity } from '../office/types.js';
 import { setWallSprites } from '../office/wallTiles.js';
 import { isBrowserRuntime, isE2E } from '../runtime.js';
 import { transport } from '../transport/index.js';
@@ -638,6 +638,12 @@ export function useExtensionMessages(
         }
       } else if (msg.type === 'agentScreenThumbnail') {
         os.setAgentScreen(msg.id as number, msg.image as string, msg.app as string | undefined);
+      } else if (msg.type === 'agentDeskView') {
+        os.setAgentDeskView(msg.id as number, {
+          kind: msg.kind as DeskView['kind'],
+          title: msg.title as string,
+          lines: msg.lines as string[],
+        });
       } else if (msg.type === 'agentSpeech') {
         os.setAgentSpeech(msg.id as number, msg.text as string);
       } else if (msg.type === 'claimedAgents') {

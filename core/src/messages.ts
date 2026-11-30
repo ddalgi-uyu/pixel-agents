@@ -27,6 +27,7 @@ export type ServerMessage =
   | AgentContextUsage
   | AgentScreenThumbnail
   | AgentSpeech
+  | AgentDeskView
   | ClaimedAgents
   | AgentUsage
   | LayoutLoaded
@@ -234,6 +235,16 @@ export interface AgentSpeech {
   id: number;
   text: string;
 }
+
+export interface AgentDeskView {
+  type: 'agentDeskView';
+  id: number;
+  kind: AnonymousSchema_83;
+  title: string;
+  lines: string[];
+}
+
+export type AnonymousSchema_83 = 'file' | 'command' | 'web' | 'terminal';
 
 export interface ClaimedAgents {
   type: 'claimedAgents';

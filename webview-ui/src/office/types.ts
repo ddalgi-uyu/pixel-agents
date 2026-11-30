@@ -175,6 +175,13 @@ export interface Blinker {
   blinkShut: number;
 }
 
+/** What an agent is working on, for its desk monitor (server: deskView.ts). */
+export interface DeskView {
+  kind: 'file' | 'command' | 'web' | 'terminal';
+  title: string;
+  lines: string[];
+}
+
 export interface Character extends Blinker {
   id: number;
   state: CharacterState;
@@ -196,6 +203,8 @@ export interface Character extends Blinker {
   screenImage?: string | null;
   /** Short label of the app shown in the thumbnail (monitor title), or null. */
   screenApp?: string | null;
+  /** What this agent is working on (agentDeskView), shown on its desk monitor. */
+  deskView?: DeskView | null;
   /** The PC at this character's desk (its seat's workstation), where its live
    *  screen shows: the PC sprite's top-left and width in world px, and whether
    *  its screen faces the viewer. null = no desk PC (the screen floats over the

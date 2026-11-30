@@ -215,6 +215,9 @@ export interface Character extends Blinker {
   wanderTimer: number;
   /** Number of wander moves completed in current roaming cycle */
   wanderCount: number;
+  /** Seconds left of a user-directed stop (walked there by its user's click):
+   *  no wandering, no heading back to the seat, until it runs out. */
+  holdSec: number;
   /** Max wander moves before returning to seat for rest */
   wanderLimit: number;
   /** Whether the agent is actively working */

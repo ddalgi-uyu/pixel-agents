@@ -212,15 +212,25 @@ function App() {
   const [meName, setMeName] = useState<string | null>(() =>
     isBrowserRuntime ? sessionStorage.getItem('pixelAgentsMeName') : null,
   );
+  /** The look picked at the last claim (this browser session), if any. */
+  const storedPalette = (): number | null => {
+    const v = sessionStorage.getItem('pixelAgentsMePalette');
+    return v !== null && v !== '' ? Number(v) : null;
+  };
+  // "Edit": the picker re-opened over a claimed character, pre-filled with
+  // its session, name and look; Cancel leaves everything as it was.
+  const [editingMe, setEditingMe] = useState(false);
   const chooseMe = useCallback(
     (id: number | null, name?: string, palette?: number | null) => {
       if (id === null) {
         sessionStorage.removeItem('pixelAgentsMeId');
       } else {
         sessionStorage.setItem('pixelAgentsMeId', String(id));
-        if (name) {
-          sessionStorage.setItem('pixelAgentsMeName', name);
-          setMeName(name);
+        if (name !== undefined) {
+          // An explicit pick: an empty name clears the label.
+          if (name) sessionStorage.setItem('pixelAgentsMeName', name);
+          else sessionStorage.removeItem('pixelAgentsMeName');
+          setMeName(name || null);
         }
         if (typeof palette === 'number') {
           sessionStorage.setItem('pixelAgentsMePalette', String(palette));
@@ -232,7 +242,7 @@ function App() {
           type: 'claimAgent',
           id,
           ...(prev !== null && prev !== id ? { previousId: prev } : {}),
-          ...(name ? { name } : {}),
+          ...(name !== undefined ? { name } : {}),
           ...(typeof palette === 'number' ? { palette } : {}),
         });
         lastMeIdRef.current = id;
@@ -635,12 +645,28 @@ function App() {
   const meControls = (bottom: number) => (
     <>
       {/* Startup: pick which character is you (standalone browser, skippable). */}
-      {meId === null && !meSkipped && (
+      {((meId === null && !meSkipped) || editingMe) && (
         <WhoAreYou
-          agentIds={pickableAgents}
+          agentIds={
+            editingMe && meId !== null && !pickableAgents.includes(meId)
+              ? [meId, ...pickableAgents]
+              : pickableAgents
+          }
           getOfficeState={getOfficeState}
-          onPick={chooseMe}
-          onSkip={() => skipMe(true)}
+          initial={
+            editingMe
+              ? {
+                  sessionId: meId,
+                  name: meName ?? '',
+                  palette: storedPalette(),
+                }
+              : undefined
+          }
+          onPick={(id, name, palette) => {
+            chooseMe(id, name, palette);
+            setEditingMe(false);
+          }}
+          onSkip={() => (editingMe ? setEditingMe(false) : skipMe(true))}
         />
       )}
 
@@ -674,7 +700,7 @@ function App() {
         meName={meName}
         getOfficeState={getOfficeState}
         bottom={bottom}
-        onChangeCharacter={() => chooseMe(null)}
+        onChangeCharacter={() => setEditingMe(true)}
       />
     </>
   );
@@ -706,6 +732,7 @@ function App() {
         showAreas={effectiveShowAreas}
         activeAreaLabel={activeAreaLabel}
         tapSelectsFirst={isMobile}
+        meId={meId}
       />
 
       {!isDebugMode ? (

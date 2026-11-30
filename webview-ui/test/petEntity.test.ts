@@ -73,6 +73,7 @@ function makeChar(id: number, col: number, row: number): Character {
     frameTimer: 0,
     wanderTimer: 0,
     wanderCount: 0,
+    holdSec: 0,
     wanderLimit: 5,
     isActive: false,
     seatId: null,

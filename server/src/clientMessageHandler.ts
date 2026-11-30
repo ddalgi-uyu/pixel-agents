@@ -300,14 +300,17 @@ export function handleClientMessage(
       // user's earlier claim when switching.
       const id = msg.id as number;
       const prev = msg.previousId as number | undefined;
-      const name = typeof msg.name === 'string' ? msg.name.trim().slice(0, 24) : '';
+      const hasName = typeof msg.name === 'string';
+      const name = hasName ? (msg.name as string).trim().slice(0, 24) : '';
       if (typeof prev === 'number') {
         claimedAgentIds.delete(prev);
         claimedAgentNames.delete(prev);
       }
       if (store.has(id)) {
         claimedAgentIds.add(id);
+        // A name sent empty clears the label; no name keeps the one it had.
         if (name) claimedAgentNames.set(id, name);
+        else if (hasName) claimedAgentNames.delete(id);
         // Chosen look: wear that cast character, in the next free clothes
         // colour if someone else already wears it.
         const palette = msg.palette as number | undefined;

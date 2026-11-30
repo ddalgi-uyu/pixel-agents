@@ -14,19 +14,23 @@ import { CharacterMugShot } from './CharacterMugShot.js';
 export function WhoAreYou({
   agentIds,
   getOfficeState,
+  initial,
   onPick,
   onSkip,
 }: {
   agentIds: number[];
   getOfficeState: () => OfficeState;
+  /** Editing an existing pick: start from it, and Skip becomes Cancel. */
+  initial?: { sessionId: number | null; name: string; palette: number | null };
   onPick: (id: number, name: string, palette: number | null) => void;
   onSkip: () => void;
 }): React.JSX.Element | null {
   const t = useT();
   const cast = useCast();
-  const [name, setName] = useState('');
-  const [sessionId, setSessionId] = useState<number | null>(null);
-  const [palette, setPalette] = useState<number | null>(null);
+  const editing = initial !== undefined;
+  const [name, setName] = useState(initial?.name ?? '');
+  const [sessionId, setSessionId] = useState<number | null>(initial?.sessionId ?? null);
+  const [palette, setPalette] = useState<number | null>(initial?.palette ?? null);
   const dirOf = (id: number): string =>
     getOfficeState().characters.get(id)?.directoryName ?? `Agent ${id}`;
   // Two sessions in the same folder would read alike: number those.
@@ -77,7 +81,7 @@ export function WhoAreYou({
         }}
       >
         <div style={{ color: 'var(--color-text)', fontSize: 22, marginBottom: 6 }}>
-          {t('whoAreYou')}
+          {editing ? t('editYou') : t('whoAreYou')}
         </div>
         <div style={{ color: 'var(--color-text-muted)', fontSize: 15, marginBottom: 14 }}>
           {t('pickYourCharacter')}
@@ -171,7 +175,7 @@ export function WhoAreYou({
                   color: 'var(--color-text-muted)',
                 }}
               >
-                {t('skip')}
+                {editing ? t('cancel') : t('skip')}
               </button>
             </div>
           </>
@@ -185,7 +189,7 @@ export function WhoAreYou({
               color: 'var(--color-text-muted)',
             }}
           >
-            {t('skip')}
+            {editing ? t('cancel') : t('skip')}
           </button>
         )}
       </div>

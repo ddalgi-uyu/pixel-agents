@@ -65,6 +65,9 @@ interface OfficeCanvasProps {
    *  character fires onClick (opens its terminal). Desktop keeps single-click
    *  focus with tap-again-to-deselect. */
   tapSelectsFirst?: boolean;
+  /** The viewer's own character ("Who are you"): a click on the floor walks it
+   *  there. null = none picked. */
+  meId?: number | null;
 }
 
 export function OfficeCanvas({
@@ -85,6 +88,7 @@ export function OfficeCanvas({
   showAreas,
   activeAreaLabel,
   tapSelectsFirst = false,
+  meId = null,
 }: OfficeCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -702,6 +706,17 @@ export function OfficeCanvas({
     ],
   );
 
+  /** Walk the viewer's own character to the clicked tile. False when there is
+   *  no such character or the tile can't be reached. */
+  const walkMeTo = useCallback(
+    (clientX: number, clientY: number): boolean => {
+      if (meId === null || !officeState.characters.has(meId)) return false;
+      const tile = screenToTile(clientX, clientY);
+      return tile ? officeState.walkToTile(meId, tile.col, tile.row) : false;
+    },
+    [meId, officeState, screenToTile],
+  );
+
   // Shared by mouse click and touch tap — both resolve a viewport point to a
   // character / pet / seat interaction.
   const performTap = useCallback(
@@ -784,13 +799,19 @@ export function OfficeCanvas({
             }
           }
         }
+        // Your own character selected: the click walks it there.
+        if (officeState.selectedAgentId === meId && walkMeTo(clientX, clientY)) return;
         // Clicked empty space — deselect and recenter the map
         officeState.selectedAgentId = null;
         officeState.cameraFollowId = null;
         panRef.current = homePan(officeState.getLayout(), zoom);
+        return;
       }
+
+      // Nothing selected: a click on the floor walks your own character there.
+      walkMeTo(clientX, clientY);
     },
-    [officeState, onClick, screenToWorld, screenToTile, tapSelectsFirst, panRef, zoom],
+    [officeState, onClick, screenToWorld, screenToTile, tapSelectsFirst, panRef, zoom, walkMeTo],
   );
 
   const handleClick = useCallback(

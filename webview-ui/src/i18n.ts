@@ -29,6 +29,9 @@ const STR: Record<string, Record<Lang, string>> = {
     'zh-TW': '目前沒有進行中的 session — 在你的電腦執行 `claude`，它就會出現在這裡。',
   },
   yourSession: { en: 'Your Claude session', 'zh-TW': '你的 Claude session' },
+  editYou: { en: 'Change your session or name', 'zh-TW': '更改你的 session 或名字' },
+  edit: { en: 'Edit', 'zh-TW': '編輯' },
+  cancel: { en: 'Cancel', 'zh-TW': '取消' },
   pickLater: { en: 'Pick your character', 'zh-TW': '選擇你的角色' },
 };
 

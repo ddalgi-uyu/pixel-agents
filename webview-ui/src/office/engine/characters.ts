@@ -81,6 +81,7 @@ export function createCharacter(
     frameTimer: 0,
     wanderTimer: 0,
     wanderCount: 0,
+    holdSec: 0,
     wanderLimit: randomInt(WANDER_MOVES_BEFORE_REST_MIN, WANDER_MOVES_BEFORE_REST_MAX),
     isActive: true,
     seatId,
@@ -136,6 +137,11 @@ export function updateCharacter(
       // No idle animation — static pose
       ch.frame = 0;
       if (ch.seatTimer < 0) ch.seatTimer = 0; // clear turn-end sentinel
+      // Walked here by its user: stay put for a while, even if working.
+      if (ch.holdSec > 0) {
+        ch.holdSec -= dt;
+        break;
+      }
       // If became active, pathfind to seat
       if (ch.isActive) {
         if (!ch.seatId) {
@@ -280,8 +286,9 @@ export function updateCharacter(
 
       stepAlongPath(ch, dt);
 
-      // If became active while wandering, repath to seat
-      if (ch.isActive && ch.seatId) {
+      // If became active while wandering, repath to seat (not on a walk its
+      // user asked for)
+      if (ch.isActive && ch.seatId && ch.holdSec <= 0) {
         const seat = seats.get(ch.seatId);
         if (seat) {
           const lastStep = ch.path[ch.path.length - 1];

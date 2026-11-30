@@ -93,7 +93,7 @@ export function SpeechBar({
         title={t('changeCharacter')}
         onClick={onChangeCharacter}
       >
-        ⟳
+        ✎ {t('edit')}
       </button>
     </div>
   );

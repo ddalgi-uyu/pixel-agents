@@ -5,8 +5,8 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import Fastify from 'fastify';
 
 import { agentCreatedMessage } from './agentMessages.js';
-import { createAgentState } from './agentState.js';
 import type { AgentRuntime } from './agentRuntime.js';
+import { createAgentState } from './agentState.js';
 import type { AgentStateStore } from './agentStateStore.js';
 import type {
   AssetCache,
@@ -163,6 +163,8 @@ function registerDevRoute(app: FastifyInstance, options: HttpServerOptions): voi
       isExternal: true,
       directoryName: name,
       hooksOnly: true,
+      // Counts as a running session (the Who-are-you picker lists it).
+      hookDelivered: true,
     });
     store.set(id, agent);
     store.broadcast(agentCreatedMessage(id, agent));

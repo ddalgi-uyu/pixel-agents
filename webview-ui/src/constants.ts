@@ -909,3 +909,7 @@ export const FIT_WIDE_SCREEN_PX = 700;
  *  desktop, from the window's edge; phone, clear of the agent card bar. */
 export const ME_CONTROLS_BOTTOM_PX = 12;
 export const MOBILE_ME_CONTROLS_BOTTOM_PX = AGENT_CARD_HEIGHT_PX + 28;
+
+/** After its user clicks it somewhere, a character stays there this long
+ *  (no wandering; a working one then returns to its desk). */
+export const USER_WALK_HOLD_SEC = 30;

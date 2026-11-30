@@ -14,6 +14,7 @@ import {
   PET_HIT_HEIGHT,
   SPEECH_DURATION_SEC,
   SPEECH_MAX_CHARS,
+  USER_WALK_HOLD_SEC,
   WAITING_BUBBLE_DURATION_SEC,
 } from '../../constants.js';
 import { contextUsedShare } from '../contextGauge.js';
@@ -771,6 +772,8 @@ export class OfficeState {
     ch.state = CharacterState.WALK;
     ch.frame = 0;
     ch.frameTimer = 0;
+    // A user sent it here: it stays a while instead of wandering off.
+    ch.holdSec = USER_WALK_HOLD_SEC;
     return true;
   }
 
@@ -1335,9 +1338,7 @@ export class OfficeState {
     looks?: Record<string, { palette: number; repeat: number }>,
   ): void {
     this.claimedAgentIds = new Set(ids);
-    this.claimedAgentNames = new Map(
-      Object.entries(names ?? {}).map(([k, v]) => [Number(k), v]),
-    );
+    this.claimedAgentNames = new Map(Object.entries(names ?? {}).map(([k, v]) => [Number(k), v]));
     // Apply chosen looks to characters that already exist.
     for (const [k, look] of Object.entries(looks ?? {})) {
       this.setAgentLook(Number(k), look.palette, look.repeat);

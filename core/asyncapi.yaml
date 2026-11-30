@@ -104,6 +104,7 @@ components:
         - $ref: '#/components/schemas/AgentScreenThumbnail'
         # Custom speech
         - $ref: '#/components/schemas/AgentSpeech'
+        - $ref: '#/components/schemas/AgentWalked'
         - $ref: '#/components/schemas/AgentDeskView'
         # Claimed characters (one per user)
         - $ref: '#/components/schemas/ClaimedAgents'
@@ -183,6 +184,7 @@ components:
         - $ref: '#/components/schemas/ResumeConversation'
         - $ref: '#/components/schemas/RequestDiagnostics'
         - $ref: '#/components/schemas/AgentSay'
+        - $ref: '#/components/schemas/AgentWalk'
         - $ref: '#/components/schemas/ClaimAgent'
       discriminator: type
 
@@ -367,6 +369,14 @@ components:
             Who-are-you prompt offers.
           items:
             type: integer
+        driven:
+          type: array
+          description: >-
+            Claimed agents a connected browser is moving right now (its
+            owner's). Every office follows their agentWalked moves; the rest
+            hold still (desk when working, no wandering).
+          items:
+            type: integer
 
     ClaimedLook:
       description: The cast look a claimed character wears.
@@ -408,6 +418,31 @@ components:
         text:
           type: string
           description: The speech text, or an empty string to clear the bubble.
+
+    AgentWalked:
+      description: >-
+        A user walked their character (or sat it in a chair) by clicking: every
+        office walks it there too. Sent to every socket; positions aren't secret.
+      type: object
+      additionalProperties: false
+      required: [type, id, col, row]
+      properties:
+        type:
+          const: agentWalked
+        id:
+          type: integer
+        col:
+          type: integer
+          minimum: 0
+        row:
+          type: integer
+          minimum: 0
+        seatId:
+          type: string
+          description: The chair to sit in (col/row is its tile). Omitted = just walk there.
+        instant:
+          type: boolean
+          description: Place it there now instead of walking (the latest move, for a joining office).
 
     AgentDeskView:
       description: >-
@@ -1426,6 +1461,26 @@ components:
           type: integer
         text:
           type: string
+
+    AgentWalk:
+      description: Walk an agent's character to a tile, or sit it in a chair (a user's click).
+      type: object
+      additionalProperties: false
+      required: [type, id, col, row]
+      properties:
+        type:
+          const: agentWalk
+        id:
+          type: integer
+        col:
+          type: integer
+          minimum: 0
+        row:
+          type: integer
+          minimum: 0
+        seatId:
+          type: string
+          description: The chair to sit in (col/row is its tile). Omitted = just walk there.
 
     CloseAgent:
       description: Close (dismiss) an agent.

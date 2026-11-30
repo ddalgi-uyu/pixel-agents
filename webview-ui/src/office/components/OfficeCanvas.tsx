@@ -13,6 +13,7 @@ import {
   ZOOM_SCROLL_THRESHOLD,
 } from '../../constants.js';
 import { unlockAudio } from '../../notificationSound.js';
+import { isBrowserRuntime } from '../../runtime.js';
 import { transport } from '../../transport/index.js';
 import { furnitureAt } from '../editor/editorActions.js';
 import { buildEditorRenderState } from '../editor/editorRenderState.js';
@@ -95,6 +96,15 @@ export function OfficeCanvas({
 }: OfficeCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
+
+  // Shared office: this browser drives its own character and tells the others.
+  useEffect(() => {
+    officeState.setMe(
+      meId,
+      isBrowserRuntime ? (move) => transport.send({ type: 'agentWalk', ...move }) : null,
+    );
+    return () => officeState.setMe(null, null);
+  }, [officeState, meId]);
   const offsetRef = useRef({ x: 0, y: 0 });
   // Middle-mouse pan state (imperative, no re-renders)
   const isPanningRef = useRef(false);

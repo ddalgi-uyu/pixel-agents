@@ -232,6 +232,12 @@ export interface Character extends Blinker {
   /** Seconds left of a user-directed stop (walked there by its user's click):
    *  no wandering, no heading back to the seat, until it runs out. */
   holdSec: number;
+  /** Who moves it in a shared office: 'self' (this browser decides, the
+   *  default), 'remote' (its owner's browser decides; follow agentWalked),
+   *  'calm' (claimed, owner offline: desk when working, no wandering). */
+  drive?: 'self' | 'remote' | 'calm';
+  /** 'remote': sit down on reaching its seat (the owner sat there). */
+  remoteSit?: boolean;
   /** Max wander moves before returning to seat for rest */
   wanderLimit: number;
   /** Whether the agent is actively working */

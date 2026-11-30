@@ -199,7 +199,9 @@ Everyone (host and friends) opens `http://<host-lan-ip>:3100/?token=<token>` in 
 - **Nobody's real screen is shown.** The monitor is built from the agent's own activity, never from a screen capture. It is sent only to browsers that opened the office with the token.
 - Characters animate as their agents work (typing, reading, waiting for you).
 
-Known limits: where your character walks is shown only in your own browser, not synced to other viewers. Friends' desks show what each tool was asked to do (file, command, URL) but not command output, because only the host can read its own transcripts.
+**Everyone sees the same office, like a multiplayer game.** Your browser moves your character: where you click, where it wanders, when it sits and stands. Every other browser follows those moves, so all of you see it in the same place. While your tab is closed, your character sits at its desk when your agent works and doesn't wander, the same in every browser. Someone who joins later sees everyone where they are now.
+
+Known limit: friends' desks show what each tool was asked to do (file, command, URL) but not command output, because only the host can read its own transcripts.
 
 ### Say something from the terminal (optional)
 

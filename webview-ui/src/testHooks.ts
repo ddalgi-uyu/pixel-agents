@@ -18,6 +18,11 @@ declare global {
         /** The character profile it wears, and which copy of it (0 = the first). */
         palette: number;
         repeat: number;
+        /** Where it stands and what it does (shared-movement checks). */
+        tileCol: number;
+        tileRow: number;
+        state: string;
+        seatId: string | null;
       }>;
       /** The character the camera follows (null = free camera). */
       getCameraFollowId?: () => number | null;
@@ -157,6 +162,10 @@ export function installTestHooks(officeStateRef: { current: OfficeState | null }
       isGreeter: ch.isGreeter,
       palette: ch.palette,
       repeat: ch.repeat,
+      tileCol: ch.tileCol,
+      tileRow: ch.tileRow,
+      state: ch.state,
+      seatId: ch.seatId,
     }));
   };
 

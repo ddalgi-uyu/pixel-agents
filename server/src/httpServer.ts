@@ -13,7 +13,11 @@ import type {
   ReloadAssetsSideEffect,
   SetHooksEnabledSideEffect,
 } from './clientMessageHandler.js';
-import { claimedAgentByName, handleClientMessage } from './clientMessageHandler.js';
+import {
+  claimedAgentByName,
+  claimedAgentsMessage,
+  handleClientMessage,
+} from './clientMessageHandler.js';
 import {
   HOOK_API_PREFIX,
   MAX_HOOK_BODY_SIZE,
@@ -32,6 +36,7 @@ import {
   recordUsageReport,
   usageLimitsMessage,
 } from './usageLimits.js';
+import { dropWalkDriver, latestAgentWalks } from './walkSync.js';
 import {
   bearerTokenValid,
   isAllowedWebSocketOrigin,
@@ -144,7 +149,7 @@ export async function createHttpServer(options: HttpServerOptions): Promise<Http
 
 // ── Dev-only synthetic agents (PIXEL_AGENTS_DEV=1) ───────────────
 // Lets development/verification inject a character without a live Claude Code
-// session: POST /api/dev/spawn {name?} creates an agent and animates it;
+// session: POST /api/dev/spawn {name?, idle?} creates an agent and animates it;
 // POST /api/dev/despawn {id} removes it. Never registered in normal runs.
 let devAgentCounter = 900000;
 
@@ -169,6 +174,8 @@ function registerDevRoute(app: FastifyInstance, options: HttpServerOptions): voi
     });
     store.set(id, agent);
     store.broadcast(agentCreatedMessage(id, agent));
+    // {idle: true}: a session between turns (it wanders), for movement checks.
+    if (body['idle'] === true) return { ok: true, id };
     store.broadcast({ type: 'agentStatus', id, status: 'active' });
     store.broadcast({
       type: 'agentToolStart',
@@ -447,6 +454,7 @@ function registerWebSocketRoute(
           packageRoot: options.packageRoot,
           privileged,
           ptyManager: options.ptyManager,
+          connection: socket,
         });
         // Replay the latest cached screen thumbnails to a (re)connecting office,
         // after its existingAgents snapshot has rebuilt the characters.
@@ -456,6 +464,10 @@ function registerWebSocketRoute(
           }
         }
         if (msg.type === 'webviewReady') {
+          // Characters where everyone else sees them (shared movement).
+          for (const walk of latestAgentWalks(store)) {
+            safeSend(socket, { type: 'agentWalked', ...walk, instant: true });
+          }
           for (const [id, scr] of latestScreens) {
             if (store.has(id)) {
               safeSend(socket, {
@@ -473,6 +485,8 @@ function registerWebSocketRoute(
     });
 
     socket.on('close', () => {
+      // Its character now holds still in every office until its owner is back.
+      if (dropWalkDriver(socket)) store.broadcast(claimedAgentsMessage(store));
       store.off('agentAdded', onAgentAdded);
       store.off('agentRemoved', onAgentRemoved);
       store.off('broadcast', onBroadcast);

@@ -27,7 +27,7 @@ export function isReadingTool(tool: string | null): boolean {
 }
 
 /** Pixel center of a tile */
-function tileCenter(col: number, row: number): { x: number; y: number } {
+export function tileCenter(col: number, row: number): { x: number; y: number } {
   return {
     x: col * TILE_SIZE + TILE_SIZE / 2,
     y: row * TILE_SIZE + TILE_SIZE / 2,
@@ -116,8 +116,9 @@ export function updateCharacter(
         ch.frameTimer -= TYPE_FRAME_DURATION_SEC;
         ch.frame = (ch.frame + 1) % 2;
       }
-      // If no longer active, stand up and start wandering (after seatTimer expires)
-      if (!ch.isActive) {
+      // If no longer active, stand up and start wandering (after seatTimer expires).
+      // Only its own browser decides that; others follow (or stay seated).
+      if (!ch.isActive && (ch.drive ?? 'self') === 'self') {
         if (ch.seatTimer > 0) {
           ch.seatTimer -= dt;
           break;
@@ -137,6 +138,9 @@ export function updateCharacter(
       // No idle animation — static pose
       ch.frame = 0;
       if (ch.seatTimer < 0) ch.seatTimer = 0; // clear turn-end sentinel
+      // Driven from its owner's browser: it moves only when told to.
+      if (ch.drive === 'remote') break;
+      if (ch.drive === 'calm') ch.holdSec = 0;
       // Walked here by its user: stay put for a while, even if working.
       if (ch.holdSec > 0) {
         ch.holdSec -= dt;
@@ -177,6 +181,8 @@ export function updateCharacter(
         }
         break;
       }
+      // Only its own browser wanders it (a random pick each office would differ).
+      if (ch.drive === 'calm') break;
       // Countdown wander timer
       ch.wanderTimer -= dt;
       if (ch.wanderTimer <= 0) {
@@ -239,6 +245,20 @@ export function updateCharacter(
         ch.x = center.x;
         ch.y = center.y;
 
+        if (ch.drive === 'remote') {
+          // Its owner's browser said whether it sits down here.
+          const seat = ch.seatId ? seats.get(ch.seatId) : undefined;
+          if (ch.remoteSit && seat && ch.tileCol === seat.seatCol && ch.tileRow === seat.seatRow) {
+            ch.state = CharacterState.TYPE;
+            ch.dir = seat.facingDir;
+          } else {
+            ch.state = CharacterState.IDLE;
+          }
+          ch.frame = 0;
+          ch.frameTimer = 0;
+          break;
+        }
+
         if (ch.isActive) {
           if (!ch.seatId) {
             // No seat — type in place
@@ -288,7 +308,7 @@ export function updateCharacter(
 
       // If became active while wandering, repath to seat (not on a walk its
       // user asked for)
-      if (ch.isActive && ch.seatId && ch.holdSec <= 0) {
+      if (ch.isActive && ch.seatId && ch.holdSec <= 0 && ch.drive !== 'remote') {
         const seat = seats.get(ch.seatId);
         if (seat) {
           const lastStep = ch.path[ch.path.length - 1];

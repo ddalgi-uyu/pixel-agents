@@ -27,6 +27,7 @@ export type ServerMessage =
   | AgentContextUsage
   | AgentScreenThumbnail
   | AgentSpeech
+  | AgentWalked
   | AgentDeskView
   | ClaimedAgents
   | AgentUsage
@@ -96,6 +97,7 @@ export type ClientMessage =
   | ResumeConversation
   | RequestDiagnostics
   | AgentSay
+  | AgentWalk
   | ClaimAgent;
 
 export interface ProviderCapabilities {
@@ -236,15 +238,24 @@ export interface AgentSpeech {
   text: string;
 }
 
+export interface AgentWalked {
+  type: 'agentWalked';
+  id: number;
+  col: number;
+  row: number;
+  seatId?: string;
+  instant?: boolean;
+}
+
 export interface AgentDeskView {
   type: 'agentDeskView';
   id: number;
-  kind: AnonymousSchema_83;
+  kind: AnonymousSchema_89;
   title: string;
   lines: string[];
 }
 
-export type AnonymousSchema_83 = 'file' | 'command' | 'web' | 'terminal';
+export type AnonymousSchema_89 = 'file' | 'command' | 'web' | 'terminal';
 
 export interface ClaimedAgents {
   type: 'claimedAgents';
@@ -252,6 +263,7 @@ export interface ClaimedAgents {
   names?: Record<string, string>;
   looks?: Record<string, ClaimedLook>;
   live?: number[];
+  driven?: number[];
 }
 
 export interface ClaimedLook {
@@ -768,6 +780,14 @@ export interface AgentSay {
   type: 'agentSay';
   id: number;
   text: string;
+}
+
+export interface AgentWalk {
+  type: 'agentWalk';
+  id: number;
+  col: number;
+  row: number;
+  seatId?: string;
 }
 
 export interface ClaimAgent {

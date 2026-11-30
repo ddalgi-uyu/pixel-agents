@@ -646,8 +646,17 @@ export function useExtensionMessages(
         });
       } else if (msg.type === 'agentSpeech') {
         os.setAgentSpeech(msg.id as number, msg.text as string);
+      } else if (msg.type === 'agentWalked') {
+        os.applyWalk(
+          msg.id as number,
+          msg.col as number,
+          msg.row as number,
+          msg.seatId as string | undefined,
+          msg.instant === true,
+        );
       } else if (msg.type === 'claimedAgents') {
         if (Array.isArray(msg.live)) setLiveAgentIds(msg.live as number[]);
+        if (Array.isArray(msg.driven)) os.setDrivenAgents(msg.driven as number[]);
         os.setClaimedAgents(
           msg.ids as number[],
           msg.names as Record<string, string> | undefined,

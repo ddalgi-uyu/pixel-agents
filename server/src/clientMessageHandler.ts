@@ -47,6 +47,7 @@ import { recentCharactersMessage, recordCharacterUse } from './recentCharacters.
 import { launchStandaloneAgent } from './terminal/standaloneAgentLauncher.js';
 import type { TerminalSessions } from './terminal/terminalSessions.js';
 import { applyUsageBridgeChoice, usageSnapshotMessages } from './usageLimits.js';
+import { drivenAgentIds, parseAgentWalk, recordAgentWalk } from './walkSync.js';
 
 type WsSend = (message: Record<string, unknown>) => void;
 
@@ -97,6 +98,8 @@ export interface ClientMessageContext {
   /** PTY terminals for standalone-launched agents. Absent in VS Code embedded
    *  mode, where the editor owns terminal lifecycle. */
   ptyManager?: TerminalSessions;
+  /** This client's connection (its socket): who drives which character (walkSync). */
+  connection?: object;
 }
 
 // ── Setting key constants (mirror adapters/vscode/constants.ts) ──
@@ -141,7 +144,14 @@ export function claimedAgentsMessage(store: AgentStateStore): Record<string, unk
       looks[String(id)] = { palette: agent.palette, repeat: agent.repeat ?? 0 };
     }
   }
-  return { type: 'claimedAgents', ids, names, looks, live: liveAgentIds(store) };
+  return {
+    type: 'claimedAgents',
+    ids,
+    names,
+    looks,
+    live: liveAgentIds(store),
+    driven: drivenAgentIds(store).filter((id) => claimedAgentIds.has(id)),
+  };
 }
 
 /** The provider whose conversations the sidebar lists and resumes: the first
@@ -346,6 +356,16 @@ export function handleClientMessage(
       const text = (msg.text as string | undefined) ?? '';
       if (store.has(id)) {
         store.broadcast({ type: 'agentSpeech', id, text: text.slice(0, 200) });
+      }
+      break;
+    }
+
+    case 'agentWalk': {
+      // A user's browser moved its character (click, wander, sit, stand):
+      // every office walks it the same way (walkSync).
+      const walk = parseAgentWalk(msg as Record<string, unknown>);
+      if (walk && ctx.connection && recordAgentWalk(ctx.connection, walk, store)) {
+        store.broadcast(claimedAgentsMessage(store));
       }
       break;
     }

@@ -44,7 +44,13 @@ import type {
 } from '../types.js';
 import { CharacterState, Direction, PetState, TILE_SIZE } from '../types.js';
 import { tickBlink } from './blink.js';
-import { createCharacter, restInChair, updateCharacter, updateHelper } from './characters.js';
+import {
+  createCharacter,
+  restInChair,
+  tileCenter,
+  updateCharacter,
+  updateHelper,
+} from './characters.js';
 import { advanceMatrixEffect, startMatrixEffect } from './matrixEffectState.js';
 import { createPet, updatePet } from './petEntity.js';
 import { anchorTile, closestFreeSeat } from './seatPlacement.js';
@@ -75,6 +81,14 @@ function ringsAround(home: Tile): (tile: Tile) => number {
     const dr = Math.abs(tile.row - home.row);
     return Math.max(dc, dr) * 1000 + dc + dr;
   };
+}
+
+/** A character's move in the shared office: where it heads, and the chair if it sits. */
+export interface AgentMove {
+  id: number;
+  col: number;
+  row: number;
+  seatId?: string;
 }
 
 export class OfficeState {
@@ -1261,6 +1275,11 @@ export class OfficeState {
   }
 
   update(dt: number): void {
+    for (const [id, move] of this.pendingWalks) {
+      if (!this.characters.has(id)) continue;
+      this.pendingWalks.delete(id);
+      this.applyWalk(id, move.col, move.row, move.seatId, true);
+    }
     // Furniture animation cycling
     const prevFrame = Math.floor(this.furnitureAnimTimer / FURNITURE_ANIM_INTERVAL_SEC);
     this.furnitureAnimTimer += dt;
@@ -1301,10 +1320,12 @@ export class OfficeState {
           this.blockedTiles,
         );
       } else {
+        ch.drive = this.driveOf(ch.id);
         // Temporarily unblock own seat so character can pathfind to it
         this.withOwnSeatUnblocked(ch, () =>
           updateCharacter(ch, dt, this.walkableTiles, this.seats, this.tileMap, this.blockedTiles),
         );
+        if (ch.id === this.meId) this.reportMyMove(ch);
       }
 
       // Tick bubble timer for waiting bubbles
@@ -1373,6 +1394,129 @@ export class OfficeState {
   claimedAgentIds = new Set<number>();
   /** The claimer's display name per claimed agent (their character label). */
   claimedAgentNames = new Map<number, string>();
+
+  // ── Shared movement (multiplayer) ────────────────────────────
+  // Every claimed character is moved by ONE browser, its owner's: that one
+  // decides walks, wandering, sitting and standing, and reports each move
+  // (onMyMove → agentWalk). The server relays it to every office
+  // (agentWalked → applyWalk), so everyone sees the same office.
+
+  /** This browser's own character (the one it drives), or null. */
+  private meId: number | null = null;
+  /** Characters some browser is driving right now (claimedAgents.driven). */
+  private drivenIds = new Set<number>();
+  private onMyMove: ((move: AgentMove) => void) | null = null;
+  private lastMyMove: string | null = null;
+  /** Moves for characters not created yet, applied (placed) when they appear. */
+  private pendingWalks = new Map<number, AgentMove>();
+
+  /** This browser's character, and where to report its moves (the transport). */
+  setMe(id: number | null, onMove: ((move: AgentMove) => void) | null): void {
+    this.meId = id;
+    this.onMyMove = onMove;
+    this.lastMyMove = null; // a new owner reports where it is at once
+  }
+
+  setDrivenAgents(ids: number[]): void {
+    this.drivenIds = new Set(ids);
+  }
+
+  private driveOf(id: number): 'self' | 'remote' | 'calm' {
+    if (id === this.meId || !this.claimedAgentIds.has(id)) return 'self';
+    return this.drivenIds.has(id) ? 'remote' : 'calm';
+  }
+
+  /** Where my character is headed (or is), and whether it sits there. */
+  private moveOf(ch: Character): { col: number; row: number; seatId?: string } {
+    const end = ch.state === CharacterState.WALK ? ch.path[ch.path.length - 1] : undefined;
+    const col = end ? end.col : ch.tileCol;
+    const row = end ? end.row : ch.tileRow;
+    const seat = ch.seatId ? this.seats.get(ch.seatId) : undefined;
+    const atSeat = !!seat && seat.seatCol === col && seat.seatRow === row;
+    const sits = atSeat && (end !== undefined || ch.state === CharacterState.TYPE);
+    return sits ? { col, row, seatId: ch.seatId! } : { col, row };
+  }
+
+  private reportMyMove(ch: Character): void {
+    if (!this.onMyMove || !this.claimedAgentIds.has(ch.id)) return;
+    const move = this.moveOf(ch);
+    const key = `${move.col},${move.row},${move.seatId ?? ''}`;
+    if (key === this.lastMyMove) return;
+    this.lastMyMove = key;
+    this.onMyMove({ id: ch.id, ...move });
+  }
+
+  /** A move from the office (agentWalked): follow it. `instant` = place it there now. */
+  applyWalk(id: number, col: number, row: number, seatId?: string, instant = false): void {
+    const ch = this.characters.get(id);
+    if (!ch) {
+      // Not drawn yet (agents wait for the layout): place it once it is.
+      this.pendingWalks.set(id, { id, col, row, seatId });
+      return;
+    }
+    if (ch.isSubagent) return;
+    const key = `${col},${row},${seatId ?? ''}`;
+    if (id === this.meId) {
+      // My own move coming back, or my character moved from another tab of mine.
+      if (key === this.lastMyMove) return;
+      this.lastMyMove = key;
+    }
+    if (seatId && ch.seatId !== seatId && this.seats.has(seatId)) {
+      this.takeSeat(ch, seatId);
+    }
+    const seat = ch.seatId ? this.seats.get(ch.seatId) : undefined;
+    const sits = !!seatId && !!seat && seat.seatCol === col && seat.seatRow === row;
+    ch.remoteSit = sits;
+    const settle = (): void => {
+      ch.path = [];
+      ch.moveProgress = 0;
+      ch.frame = 0;
+      ch.frameTimer = 0;
+      if (sits && seat) {
+        ch.state = CharacterState.TYPE;
+        ch.dir = seat.facingDir;
+      } else {
+        ch.state = CharacterState.IDLE;
+      }
+    };
+    if (instant) {
+      ch.tileCol = col;
+      ch.tileRow = row;
+      const c = tileCenter(col, row);
+      ch.x = c.x;
+      ch.y = c.y;
+      settle();
+      return;
+    }
+    if (ch.tileCol === col && ch.tileRow === row && ch.state !== CharacterState.WALK) {
+      settle();
+      return;
+    }
+    const path = this.withOwnSeatUnblocked(ch, () =>
+      findPath(ch.tileCol, ch.tileRow, col, row, this.tileMap, this.blockedTiles),
+    );
+    if (path.length === 0) return;
+    ch.path = path;
+    ch.moveProgress = 0;
+    ch.state = CharacterState.WALK;
+    ch.frame = 0;
+    ch.frameTimer = 0;
+    if (id === this.meId) ch.holdSec = USER_WALK_HOLD_SEC;
+  }
+
+  /** Give a character a seat its owner took (a hidden holder swaps, like reassignSeat). */
+  private takeSeat(ch: Character, seatId: string): void {
+    const seat = this.seats.get(seatId)!;
+    const holder = this.seatHolder(seatId);
+    if (holder && holder.id !== ch.id) {
+      holder.seatId = ch.seatId;
+    } else if (ch.seatId) {
+      const old = this.seats.get(ch.seatId);
+      if (old) old.assigned = false;
+    }
+    seat.assigned = true;
+    ch.seatId = seatId;
+  }
 
   setClaimedAgents(
     ids: number[],

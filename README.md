@@ -126,7 +126,7 @@ Only devices on your tailnet can reach it.
 
 ### 1. Host: start the shared office
 
-Pick one machine that stays on, on the same Wi-Fi/LAN as everyone else. You need Node 20+ and Python 3.
+Pick one machine that stays on, on the same Wi-Fi/LAN as everyone else. You need git, Node 20+ and Python 3.
 
 ```bash
 git clone https://github.com/ddalgi-uyu/pixel-agents.git
@@ -144,41 +144,76 @@ Give friends these two lines (privately — the token grants full control):
   PIXEL_AGENTS_OFFICE_TOKEN=…
 ```
 
-Re-run it any time to restart. A restart clears who has claimed which character; each browser re-claims on reload.
+Send those two lines to each friend. Re-run the script any time to restart. A restart clears who has claimed which character; each browser re-claims on reload.
 
-> ⚠️ **The token is a password for the host machine.** Send it only to people you trust, over a private channel, and never commit or post it. If the office port must not be reachable, don't run it on public Wi-Fi.
+**One token for everyone.** There are no per-friend tokens: every friend gets the same two lines, and the token stays the same across restarts, so links keep working. Anyone holding it can join, so treat it like a shared Wi-Fi password.
+
+> ⚠️ **The token is a password for the host machine.** Send it only to people you trust, over a private channel, and never commit or post it. Only run the office on a network you trust (not public Wi-Fi).
+>
+> To lock everyone out (it leaked, or someone shouldn't have it any more), make a new one. Every old link and token stops working, and you send the new lines to the friends who should stay:
+>
+> ```bash
+> bash tools/start-office.sh --rotate-token
+> ```
+
+**Firewall:** friends must be able to reach port 3100 on your machine. On Ubuntu with `ufw` on: `sudo ufw allow 3100/tcp`. On macOS, allow incoming connections for `node` when asked. On Windows, allow Node.js on private networks when asked.
 
 ### 2. Friends: join the office
 
-Each friend does this once, on their own machine (Node 20+):
+Each friend needs git, Node 20+ and Claude Code on their own machine, on the same network as the host. Do this once:
+
+**a. Check you can reach the host.** This should print `{"status":"ok",…}`. If it doesn't, see Troubleshooting before going on.
+
+```bash
+curl http://<host-lan-ip>:3100/api/health
+```
+
+**b. Get this fork and build it.**
 
 ```bash
 git clone https://github.com/ddalgi-uyu/pixel-agents.git
 cd pixel-agents
 npm install && npm run asyncapi:generate && node esbuild.js && npm run build:webview
-node dist/cli.js            # opens a local office once: approve the hook, then Ctrl+C
 ```
 
 Use this fork rather than `npx pixel-agents`: the hook from the npm package doesn't know how to report to a remote office.
 
-Then add the two lines from the host to your shell profile (`~/.bashrc`, `~/.zshrc`, …) so every terminal has them:
+**c. Install the hook.** Start a local office once:
+
+```bash
+node dist/cli.js
+```
+
+Open the `http://localhost:…/?token=…` link it prints. The welcome tour asks to install hooks: agree. Then stop it with Ctrl+C. The hook stays installed and reports to the host from now on; you don't need to keep this local office running.
+
+**d. Point your Claude Code at the host.** Put the two lines from the host in your shell profile so every terminal has them.
+
+macOS / Linux (`~/.zshrc` or `~/.bashrc`):
 
 ```bash
 export PIXEL_AGENTS_OFFICE="http://<host-lan-ip>:3100"
 export PIXEL_AGENTS_OFFICE_TOKEN="<token from the host>"
 ```
 
-Open a new terminal and use Claude Code as usual (`claude`). Your session appears in the host's office within a few seconds.
+Windows (PowerShell, once):
 
-**Shortcut:** paste this into your own Claude Code and let it do the steps:
+```powershell
+setx PIXEL_AGENTS_OFFICE "http://<host-lan-ip>:3100"
+setx PIXEL_AGENTS_OFFICE_TOKEN "<token from the host>"
+```
+
+**e. Start Claude Code.** Open a **new** terminal (so it picks up the variables) and run `claude` as usual. Your session joins the host's office, labelled with your computer's name, once Claude starts using a tool (send it any prompt that reads or edits something).
+
+**Shortcut:** paste this into your own Claude Code and let it do steps a–d:
 
 ```text
 Set me up to join a shared Pixel Agents office, following the "Multi-user office" section of
 https://github.com/ddalgi-uyu/pixel-agents/blob/main/README.md
   PIXEL_AGENTS_OFFICE=<office URL from my host>
   PIXEL_AGENTS_OFFICE_TOKEN=<token from my host>
-Clone and build the fork, install the hook, add both variables to my shell profile,
-then tell me to open a new terminal and run `claude`.
+Check I can reach the host, clone and build the fork, start the local office and give me its
+link so I can approve the hook, then add both variables to my shell profile and tell me to
+open a new terminal and run `claude`.
 ```
 
 ### 3. Get in: open the office in a browser
@@ -225,9 +260,10 @@ python3 tools/say.py ""      # clear it
 
 ### Troubleshooting
 
-- **My character doesn't appear.** In the terminal running `claude`, check `echo $PIXEL_AGENTS_OFFICE` prints the host URL. Check the host is reachable: `curl http://<host-lan-ip>:3100/api/health`. Make sure you installed the hook from this fork (step 2). Restart `claude` after changing the variables.
-- **My session isn't in the "Who are you?" list.** Only sessions that are running right now are listed. Start `claude` (or send it a prompt), then reopen the picker.
-- **The office won't connect or shows no one.** The URL needs `?token=…`. The token changes only if the host deletes `~/.pixel-agents/standalone-token`.
+- **`curl …/api/health` fails or hangs.** You're not reaching the host. Check you're on the same network (not a guest Wi-Fi, which often keeps devices apart), the IP is right, the host's office is running, and the host's firewall allows port 3100.
+- **My character doesn't appear.** In the terminal running `claude`, check `echo $PIXEL_AGENTS_OFFICE` prints the host URL (PowerShell: `echo $env:PIXEL_AGENTS_OFFICE`). Open a new terminal after setting the variables, and restart `claude`. Make sure step c installed the hook: `~/.pixel-agents/hooks/claude-hook.js` should exist. Your character appears after Claude's first tool call, not at startup.
+- **My session isn't in the "Who are you?" list.** Only sessions that are running right now are listed. Start `claude`, send it a prompt, then reopen the picker with **Me**.
+- **The office won't connect or shows no one.** The URL needs `?token=…`. If the host rotated the token, ask for the new lines.
 - **The host restarted and I'm a stranger again.** Reload the page; your browser re-claims your character.
 
 ## Customizing the Office

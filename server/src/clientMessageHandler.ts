@@ -117,6 +117,17 @@ const claimedAgentIds = new Set<number>();
 /** The claimer's display name per claimed agent (their character label). */
 const claimedAgentNames = new Map<number, string>();
 
+/** The claimed agent whose claimer entered this name (case-insensitive), so a
+ *  screen capture can say "show me on MY character" without a session id. */
+export function claimedAgentByName(name: string): number | undefined {
+  const want = name.trim().toLowerCase();
+  if (!want) return undefined;
+  for (const [id, n] of claimedAgentNames) {
+    if (claimedAgentIds.has(id) && n.toLowerCase() === want) return id;
+  }
+  return undefined;
+}
+
 /** The claimedAgents broadcast, pruned to agents that still exist. */
 export function claimedAgentsMessage(store: AgentStateStore): Record<string, unknown> {
   const ids = [...claimedAgentIds].filter((id) => store.has(id));

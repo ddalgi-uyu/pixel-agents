@@ -13,6 +13,9 @@ Pairs with the office's Feature B rendering. Cross-platform:
 Config (env):
   PIXEL_AGENTS_OFFICE        office URL, e.g. http://192.168.31.191:3100   (required)
   PIXEL_AGENTS_OFFICE_TOKEN  that server's token                          (required)
+  PIXEL_AGENTS_NAME          the name you entered in the office's "Who are you?"
+                             — the screen shows on THAT character's desk (best
+                             choice; overrides the session id below)
   PIXEL_AGENTS_SESSION       Claude session id to attach to (default: newest
                              ~/.claude/projects/**/<id>.jsonl — your active session)
   PIXEL_AGENTS_CAPTURE_MATCH pin capture to a window whose title/class contains
@@ -41,6 +44,7 @@ import urllib.request
 OFFICE = os.environ.get("PIXEL_AGENTS_OFFICE", "").rstrip("/")
 TOKEN = os.environ.get("PIXEL_AGENTS_OFFICE_TOKEN", "")
 SESSION_ENV = os.environ.get("PIXEL_AGENTS_SESSION", "")
+NAME_ENV = os.environ.get("PIXEL_AGENTS_NAME", "").strip()
 # Pin capture to a specific window (e.g. your agent's terminal) by a substring of
 # its title/class, instead of whatever window is focused. Great for showing "what
 # the agent is doing" while you watch the office in another window.
@@ -323,8 +327,9 @@ def grab_jpeg(geom):
 
 def push(session, jpg, app):
     data_url = "data:image/jpeg;base64," + base64.b64encode(jpg).decode("ascii")
-    body = ('{"sessionId":%s,"image":%s,"app":%s}' % (
-        _json_str(session), _json_str(data_url), _json_str(app))).encode()
+    body = ('{"sessionId":%s,"image":%s,"app":%s%s}' % (
+        _json_str(session), _json_str(data_url), _json_str(app),
+        (',"name":' + _json_str(NAME_ENV)) if NAME_ENV else "")).encode()
     req = urllib.request.Request(
         f"{OFFICE}/api/screen", data=body,
         headers={"Content-Type": "application/json", "Authorization": f"Bearer {TOKEN}"})
@@ -346,7 +351,8 @@ def main():
               "set PIXEL_AGENTS_SESSION")
         sys.exit(1)
     pin = f"following apps [{', '.join(CAPTURE_PATTERNS)}]" if CAPTURE_PATTERNS else "focused window"
-    print(f"Screen capture → {OFFICE}/api/screen  session={session[:8]}…  "
+    target = f"name={NAME_ENV}" if NAME_ENV else f"session={session[:8]}…"
+    print(f"Screen capture → {OFFICE}/api/screen  {target}  "
           f"({pin}, every {INTERVAL}s, width={OUT_WIDTH}px). Ctrl+C to stop.")
     last_session_check = 0.0
     try:

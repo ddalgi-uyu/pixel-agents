@@ -7,14 +7,12 @@ import {
   BUBBLE_SITTING_OFFSET_PX,
   BUBBLE_VERTICAL_OFFSET_PX,
   CHARACTER_SITTING_OFFSET_PX,
-  CONTEXT_GAUGE_GAP_PX,
   CONTEXT_GAUGE_HEIGHT_PX,
   CONTEXT_GAUGE_WIDTH_PX,
   OVERLAY_BUBBLE_Z_INDEX,
   OVERLAY_LABEL_SELECTED_Z_INDEX,
   OVERLAY_LABEL_Z_INDEX,
   TEAM_LEAD_COLOR,
-  TEAM_ROLE_COLOR,
   TOOL_OVERLAY_GAP_PX,
   TOOL_OVERLAY_VERTICAL_OFFSET,
 } from '../../constants.js';
@@ -28,16 +26,11 @@ import { BUBBLE_PERMISSION_SPRITE, BUBBLE_WAITING_SPRITE } from '../sprites/spri
 import type { ToolActivity } from '../types.js';
 import { CharacterState } from '../types.js';
 
-// Both turn-end states show the green checkmark bubble. A finished turn (Stop)
-// shows ONLY the checkmark (the label falls through to its normal idle text);
-// going idle waiting on the user (Notification(idle_prompt)) additionally
-// surfaces this label. Driven by Character.waitingAwaitingInput.
-const WAITING_INPUT_ACTIVITY_TEXT = 'Waiting for input';
-
 interface ToolOverlayProps {
   officeState: OfficeState;
   agents: number[];
   agentTools: Record<number, ToolActivity[]>;
+  /** Unused since the label shows the name only; kept for callers. */
   subagentTools: Record<number, Record<string, ToolActivity[]>>;
   subagentCharacters: SubagentCharacter[];
   containerRef: React.RefObject<HTMLDivElement | null>;
@@ -45,38 +38,6 @@ interface ToolOverlayProps {
   panRef: React.RefObject<{ x: number; y: number }>;
   onCloseAgent: (id: number) => void;
   alwaysShowOverlay: boolean;
-}
-
-/** Derive a short human-readable activity string from tools/status */
-function getActivityText(
-  agentId: number,
-  agentTools: Record<number, ToolActivity[]>,
-  isActive: boolean,
-  bubbleType: 'permission' | 'waiting' | null,
-  waitingAwaitingInput: boolean,
-): string {
-  if (bubbleType === 'permission') return 'Needs approval';
-  // Only the idle case ("Waiting for input") gets a dedicated label. A finished
-  // turn (Stop, waitingAwaitingInput=false) falls through so the checkmark alone
-  // signals "done", same as the original behavior.
-  if (bubbleType === 'waiting' && waitingAwaitingInput) return WAITING_INPUT_ACTIVITY_TEXT;
-
-  const tools = agentTools[agentId];
-  if (tools && tools.length > 0) {
-    // Find the latest non-done tool
-    const activeTool = [...tools].reverse().find((t) => !t.done);
-    if (activeTool) {
-      if (activeTool.permissionWait) return 'Needs approval';
-      return activeTool.status;
-    }
-    // All tools done but agent still active (mid-turn) — keep showing last tool status
-    if (isActive) {
-      const lastTool = tools[tools.length - 1];
-      if (lastTool) return lastTool.status;
-    }
-  }
-
-  return 'Idle';
 }
 
 /** A speech-bubble sprite blitted into a DOM canvas. Bubbles live in the DOM
@@ -104,7 +65,6 @@ export function ToolOverlay({
   officeState,
   agents,
   agentTools,
-  subagentTools,
   subagentCharacters,
   containerRef,
   zoom,
@@ -199,9 +159,9 @@ export function ToolOverlay({
 
         // Only show the label for hovered or selected agents (unless
         // always-show is on) — the bubble renders regardless.
-        if (!alwaysShowOverlay && !isSelected && !isHovered) {
-          return bubbleNode && <Fragment key={id}>{bubbleNode}</Fragment>;
-        }
+        // Name-only labels are small, so every main character keeps its name
+        // up (who's who in a shared office); sub-agents' still show only on
+        // hover or select (givesWay below).
 
         // Position above character: the sprite's top edge (the tallest hair
         // reaches it), or the bubble's when one shows over the head.
@@ -220,9 +180,8 @@ export function ToolOverlay({
         // hovered or selected, even with always-show on (the lead's label
         // already names the subtask), and a hovered sub-agent's lead hides
         // its own so the sub's isn't covered.
-        const isDone = ch.bubbleType === 'waiting' && !ch.waitingAwaitingInput;
         const givesWay = (isSub && !isSelected && !isHovered) || id === hoveredSubParentId;
-        if ((isDone && !isSelected && !isHovered) || givesWay) {
+        if (givesWay) {
           return (
             <Fragment key={id}>
               {bubbleNode}
@@ -236,35 +195,12 @@ export function ToolOverlay({
           );
         }
 
-        // Get activity text
-        const hasWaitingBubble = ch.bubbleType === 'waiting';
+        // The label is the name only (no status wording): the user's chosen
+        // name, else the session's directory; a sub-agent its subtask title.
         const subHasPermission = isSub && ch.bubbleType === 'permission';
-        let activityText: string;
-        if (hasWaitingBubble && ch.waitingAwaitingInput) {
-          // Idle, waiting on the user -> dedicated label. A finished turn (Stop)
-          // shows only the checkmark and falls through to the normal idle text.
-          activityText = WAITING_INPUT_ACTIVITY_TEXT;
-        } else if (isSub) {
-          if (subHasPermission) {
-            activityText = 'Needs approval';
-          } else {
-            // Hover shows the subtask title; SELECTING the sub reveals its live
-            // tool activity (watched sub-agents stream it via subagentToolStart).
-            const sub = subagentCharacters.find((s) => s.id === id);
-            const rows = sub ? subagentTools[sub.parentAgentId]?.[sub.parentToolId] : undefined;
-            const activeRow =
-              isSelected && rows ? [...rows].reverse().find((t) => !t.done) : undefined;
-            activityText = activeRow?.status ?? (sub?.label || 'Subtask');
-          }
-        } else {
-          activityText = getActivityText(
-            id,
-            agentTools,
-            ch.isActive,
-            ch.bubbleType,
-            ch.waitingAwaitingInput ?? false,
-          );
-        }
+        const nameText = isSub
+          ? subagentCharacters.find((s) => s.id === id)?.label || 'Subtask'
+          : (officeState.displayName(id) ?? ch.agentName ?? ch.directoryName ?? `Agent ${id}`);
 
         // Determine dot color
         const tools = agentTools[id];
@@ -279,9 +215,6 @@ export function ToolOverlay({
         } else if (isActive && hasActiveTools) {
           dotColor = 'var(--color-status-active)';
         }
-
-        // Team info
-        const teamRoleLabel = ch.isTeamLead ? 'LEAD' : ch.agentName || null;
 
         // Context gauge. Every agent gets one — lead, teammate, adopted,
         // headless — as soon as the server reports its context (a cleared
@@ -320,34 +253,31 @@ export function ToolOverlay({
                     style={{ background: dotColor }}
                   />
                 )}
-                <div className="flex flex-col gap-0 overflow-hidden">
-                  {teamRoleLabel && (
-                    <span
-                      className="overflow-hidden text-ellipsis block leading-none"
-                      style={{
-                        fontSize: '18px',
-                        color: ch.isTeamLead ? TEAM_LEAD_COLOR : TEAM_ROLE_COLOR,
-                        fontWeight: ch.isTeamLead ? 'bold' : undefined,
-                      }}
-                    >
-                      {teamRoleLabel}
-                    </span>
-                  )}
-                  <span
-                    className="overflow-hidden text-ellipsis block leading-none"
-                    style={{
-                      fontSize: isSub ? '20px' : '22px',
-                      fontStyle: isSub ? 'italic' : undefined,
-                    }}
-                  >
-                    {activityText}
-                  </span>
-                  {(officeState.displayName(id) ?? ch.directoryName) && (
-                    <span className="text-2xs leading-none overflow-hidden text-ellipsis block">
-                      {officeState.displayName(id) ?? ch.directoryName}
-                    </span>
-                  )}
-                </div>
+                <span
+                  className="overflow-hidden text-ellipsis block leading-none"
+                  style={{
+                    fontSize: isSub ? '20px' : '22px',
+                    fontStyle: isSub ? 'italic' : undefined,
+                    color: ch.isTeamLead ? TEAM_LEAD_COLOR : undefined,
+                  }}
+                >
+                  {nameText}
+                </span>
+                {showContextGauge && (
+                  <ContextBar
+                    used={gaugeRatio}
+                    width={CONTEXT_GAUGE_WIDTH_PX}
+                    height={CONTEXT_GAUGE_HEIGHT_PX}
+                    style={{ flexShrink: 0 }}
+                    title={
+                      fiveHour !== null
+                        ? `${Math.round(contextLeft(fiveHour) * 100)}% of the 5-hour window left`
+                        : `${Math.round(contextLeft(contextRatio) * 100)}% context left (${(ch.contextTokens / 1000).toFixed(0)}k of ${(ch.maxContextTokens / 1000).toFixed(0)}k tokens used)`
+                    }
+                    testId="context-gauge"
+                    pct={Math.round(gaugeRatio * 100)}
+                  />
+                )}
                 {isSelected && !isSub && (
                   <Button
                     variant="ghost"
@@ -365,21 +295,6 @@ export function ToolOverlay({
                   </Button>
                 )}
               </div>
-              {showContextGauge && (
-                <ContextBar
-                  used={gaugeRatio}
-                  width={CONTEXT_GAUGE_WIDTH_PX}
-                  height={CONTEXT_GAUGE_HEIGHT_PX}
-                  style={{ marginTop: CONTEXT_GAUGE_GAP_PX }}
-                  title={
-                    fiveHour !== null
-                      ? `${Math.round(contextLeft(fiveHour) * 100)}% of the 5-hour window left`
-                      : `${Math.round(contextLeft(contextRatio) * 100)}% context left (${(ch.contextTokens / 1000).toFixed(0)}k of ${(ch.maxContextTokens / 1000).toFixed(0)}k tokens used)`
-                  }
-                  testId="context-gauge"
-                  pct={Math.round(gaugeRatio * 100)}
-                />
-              )}
             </div>
           </Fragment>
         );

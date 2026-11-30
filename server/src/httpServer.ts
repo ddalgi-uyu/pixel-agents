@@ -13,7 +13,7 @@ import type {
   ReloadAssetsSideEffect,
   SetHooksEnabledSideEffect,
 } from './clientMessageHandler.js';
-import { handleClientMessage } from './clientMessageHandler.js';
+import { claimedAgentByName, handleClientMessage } from './clientMessageHandler.js';
 import {
   HOOK_API_PREFIX,
   MAX_HOOK_BODY_SIZE,
@@ -246,7 +246,7 @@ const latestScreens = new Map<number, { image: string; app?: string }>();
  *  broadcasts it to every office so the character shows a live monitor. */
 function registerScreenRoute(app: FastifyInstance, options: HttpServerOptions): void {
   const store = options.store;
-  app.post<{ Body: { sessionId?: string; image?: string; app?: string } }>(
+  app.post<{ Body: { sessionId?: string; image?: string; app?: string; name?: string } }>(
     '/api/screen',
     {
       preHandler: bearerAuth(options.token),
@@ -254,13 +254,26 @@ function registerScreenRoute(app: FastifyInstance, options: HttpServerOptions): 
       bodyLimit: 2 * 1024 * 1024,
     },
     async (request, reply) => {
-      const { sessionId, image, app: appLabel } = request.body ?? {};
-      if (typeof sessionId !== 'string' || typeof image !== 'string') {
-        reply.code(400).send({ ok: false, msg: 'sessionId and image required' });
+      const { sessionId, image, app: appLabel, name } = request.body ?? {};
+      if (
+        typeof image !== 'string' ||
+        (typeof sessionId !== 'string' && typeof name !== 'string')
+      ) {
+        reply.code(400).send({ ok: false, msg: 'image and sessionId (or name) required' });
+        return;
+      }
+      // A name (the one entered in "Who are you?") picks that claimed
+      // character; otherwise the Claude session id does.
+      // A name nobody has claimed (yet — e.g. right after a restart, until
+      // its browser reconnects) shows nothing rather than guessing.
+      const named = typeof name === 'string' && name.trim() !== '';
+      const byName = named ? claimedAgentByName(name) : undefined;
+      if (named && byName === undefined) {
+        reply.send('ok');
         return;
       }
       for (const agent of store.values()) {
-        if (agent.sessionId === sessionId) {
+        if (byName !== undefined ? agent.id === byName : agent.sessionId === sessionId) {
           const hasApp = typeof appLabel === 'string' && appLabel;
           if (image) latestScreens.set(agent.id, { image, ...(hasApp ? { app: appLabel } : {}) });
           else latestScreens.delete(agent.id);

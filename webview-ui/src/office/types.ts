@@ -347,7 +347,7 @@ export interface Pet {
 
 /** Persisted record (lives on OfficeLayout). */
 export interface PlacedPet {
-  /** crypto.randomUUID() generated when first toggled on. */
+  /** newLocalId('pet-'), minted when first toggled on. */
   id: string;
   /** Index into the loaded pet sprite array. */
   petType: number;

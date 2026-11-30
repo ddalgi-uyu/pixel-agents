@@ -1,5 +1,6 @@
 import { useCallback, useRef, useState } from 'react';
 
+import { newLocalId } from '../../../core/src/localId.js';
 import type { ColorValue } from '../components/ui/types.js';
 import {
   CARPET_DEFAULT_ACCENT_COLOR,
@@ -586,7 +587,8 @@ export function useEditorActions(
         if (currentPets.some((p) => p.petType === petType)) {
           return;
         }
-        newPets = [...currentPets, { id: crypto.randomUUID(), petType }];
+        // Not crypto.randomUUID(): undefined on a plain-http LAN office.
+        newPets = [...currentPets, { id: newLocalId('pet-'), petType }];
       } else {
         newPets = currentPets.filter((p) => p.petType !== petType);
         // Idempotent: nothing to remove → no-op.

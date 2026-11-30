@@ -5,6 +5,7 @@ import { Button } from '../../components/ui/Button.js';
 import { ColorPicker } from '../../components/ui/ColorPicker.js';
 import { Dropdown, DropdownItem } from '../../components/ui/Dropdown.js';
 import { ItemSelect } from '../../components/ui/ItemSelect.js';
+import type { PixelIconName } from '../../components/ui/PixelIcon.js';
 import { PixelText } from '../../components/ui/PixelText.js';
 import type { ColorValue } from '../../components/ui/types.js';
 import { VisualColorPicker } from '../../components/VisualColorPicker.js';
@@ -34,6 +35,17 @@ import { getCachedSprite } from '../sprites/spriteCache.js';
 import type { AreaDefinition, CarpetTile, SpriteData, TileType as TileTypeVal } from '../types.js';
 import { EditTool } from '../types.js';
 import { getWallSetCount, getWallSetPreviewSprite } from '../wallTiles.js';
+
+/** Each furniture category's tab icon. */
+const CATEGORY_ICONS: Record<FurnitureCategory, PixelIconName> = {
+  desks: 'catDesk',
+  chairs: 'catChair',
+  storage: 'catStorage',
+  electronics: 'catTech',
+  decor: 'catDecor',
+  wall: 'catWall',
+  misc: 'catMisc',
+};
 
 /** Synthetic category id used to show the carpet sub-panel inside the Furniture tab. */
 const CARPET_CATEGORY_ID = '__carpet__' as const;
@@ -489,6 +501,7 @@ export function EditorToolbar({
                 key={cat.id}
                 variant={activeCategory === cat.id ? 'active' : 'ghost'}
                 size="sm"
+                icon={CATEGORY_ICONS[cat.id]}
                 onClick={() => {
                   setActiveCategory(cat.id);
                   // Leaving carpet sub-panel → snap back to FURNITURE_PLACE
@@ -509,6 +522,7 @@ export function EditorToolbar({
                   onToolChange(EditTool.CARPET_PAINT);
                 }}
                 title="Paint carpets"
+                icon="catCarpet"
               >
                 {t('catCarpet')}
               </Button>
@@ -533,6 +547,7 @@ export function EditorToolbar({
                   ? 'Adjust carpet main + accent colors'
                   : 'Adjust color for new furniture'
               }
+              icon="paint"
             >
               {t('edColor')}
             </Button>
@@ -550,6 +565,7 @@ export function EditorToolbar({
                   )
                 }
                 title="Copy carpet variant + colors from existing tile (P)"
+                icon="eyedropper"
               >
                 {t('edCopy')}
               </Button>
@@ -559,6 +575,7 @@ export function EditorToolbar({
                 size="sm"
                 onClick={() => onToolChange(EditTool.FURNITURE_PICK)}
                 title="Copy furniture type from placed item"
+                icon="eyedropper"
               >
                 {t('edCopy')}
               </Button>

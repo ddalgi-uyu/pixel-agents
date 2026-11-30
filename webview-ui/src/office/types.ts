@@ -196,6 +196,11 @@ export interface Character extends Blinker {
   screenImage?: string | null;
   /** Short label of the app shown in the thumbnail (monitor title), or null. */
   screenApp?: string | null;
+  /** The PC at this character's desk (its seat's workstation), where its live
+   *  screen shows: the PC sprite's top-left and width in world px, and whether
+   *  its screen faces the viewer. null = no desk PC (the screen floats over the
+   *  character instead). Refreshed every frame while a screen is set. */
+  deskScreen?: { x: number; y: number; w: number; front: boolean } | null;
   /** A custom thing this character is "saying" (speech bubble), or null. */
   speech?: string | null;
   /** This agent's own 5-hour plan usage, 0-100, or null when unreported. */

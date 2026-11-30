@@ -93,6 +93,11 @@ export const SCREEN_MONITOR_FRAME_COLOR = '#0a0a14';
 export const SCREEN_MONITOR_WIDTH_SCALE = 2.6; // monitor width = char sprite width × this
 export const SCREEN_MONITOR_ASPECT = 9 / 16; // height / width
 export const SCREEN_MONITOR_GAP_PX = 4; // gap above the label clearance, in sprite px
+/** A desk's screen monitor stands this many sprite px above its PC. */
+export const DESK_MONITOR_GAP_PX = 1;
+/** The front PC sprite's screen, in its own pixels (PC_FRONT_*.png, 16×32). */
+export const DESK_PC_SCREEN = { x: 3, y: 5, w: 10, h: 5 } as const;
+export const DESK_PC_SPRITE_H = 32;
 /** Height of the DOM status/name label stack above a character, in CSS px —
  *  canvas drawings (monitor, speech) clear this fixed amount, not a zoom-scaled
  *  one, so they sit just above the label at every zoom. */
@@ -913,3 +918,6 @@ export const MOBILE_ME_CONTROLS_BOTTOM_PX = AGENT_CARD_HEIGHT_PX + 28;
 /** After its user clicks it somewhere, a character stays there this long
  *  (no wandering; a working one then returns to its desk). */
 export const USER_WALK_HOLD_SEC = 30;
+
+/** How often the enlarged screen view re-reads the newest frame. */
+export const SCREEN_VIEWER_REFRESH_MS = 500;

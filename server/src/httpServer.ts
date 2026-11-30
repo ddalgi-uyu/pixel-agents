@@ -250,7 +250,8 @@ function registerScreenRoute(app: FastifyInstance, options: HttpServerOptions): 
     '/api/screen',
     {
       preHandler: bearerAuth(options.token),
-      bodyLimit: 512 * 1024, // thumbnails are a few KB; allow headroom
+      // A 960 px JPEG frame is ~100-200 KB as a data URL; allow headroom.
+      bodyLimit: 2 * 1024 * 1024,
     },
     async (request, reply) => {
       const { sessionId, image, app: appLabel } = request.body ?? {};

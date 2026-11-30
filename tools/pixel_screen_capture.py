@@ -20,7 +20,7 @@ Config (env):
                              focused window — shows the agent while you look
                              elsewhere (Linux/X11; window must be visible)
   SCREEN_INTERVAL            seconds between frames (default 1.5)
-  SCREEN_WIDTH               thumbnail width px (default 320)
+  SCREEN_WIDTH               frame width px (default 960; clicking a desk monitor shows it large)
 
 Usage:
   PIXEL_AGENTS_OFFICE=http://192.168.31.191:3100 PIXEL_AGENTS_OFFICE_TOKEN=... \\
@@ -50,7 +50,7 @@ CAPTURE_MATCH = os.environ.get("PIXEL_AGENTS_CAPTURE_MATCH", "")
 # The monitor follows whichever is open/active and labels it accordingly.
 CAPTURE_PATTERNS = [p.strip().lower() for p in CAPTURE_MATCH.split(",") if p.strip()]
 INTERVAL = float(os.environ.get("SCREEN_INTERVAL", "1.5"))
-OUT_WIDTH = int(os.environ.get("SCREEN_WIDTH", "320"))
+OUT_WIDTH = int(os.environ.get("SCREEN_WIDTH", "960"))
 QUALITY = int(os.environ.get("SCREEN_QUALITY", "70"))
 
 SYSTEM = platform.system()

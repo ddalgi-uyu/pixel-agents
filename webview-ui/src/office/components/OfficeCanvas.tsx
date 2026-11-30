@@ -20,7 +20,7 @@ import type { EditorState, SelectionButton } from '../editor/editorState.js';
 import { startGameLoop } from '../engine/gameLoop.js';
 import type { OfficeState } from '../engine/officeState.js';
 import type { EditorRenderState, SelectionRenderState } from '../engine/renderer.js';
-import { renderFrame } from '../engine/renderer.js';
+import { renderFrame, screenMonitorAt } from '../engine/renderer.js';
 import type { ButtonBounds } from '../engine/selectionButtons.js';
 import { selectionButtonAt as buttonAt } from '../engine/selectionButtons.js';
 import type { OfficeLayout } from '../types.js';
@@ -68,6 +68,8 @@ interface OfficeCanvasProps {
   /** The viewer's own character ("Who are you"): a click on the floor walks it
    *  there. null = none picked. */
   meId?: number | null;
+  /** A live screen monitor was clicked: show that character's screen large. */
+  onOpenScreen?: (id: number) => void;
 }
 
 export function OfficeCanvas({
@@ -89,6 +91,7 @@ export function OfficeCanvas({
   activeAreaLabel,
   tapSelectsFirst = false,
   meId = null,
+  onOpenScreen,
 }: OfficeCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -512,15 +515,18 @@ export function OfficeCanvas({
       officeState.hoveredTile = tile;
       const canvas = canvasRef.current;
       if (canvas) {
-        canvas.style.cursor = computeNormalModeCursor({
-          hitId,
-          petId,
-          selectedAgentId: officeState.selectedAgentId,
-          tile,
-          getSeatAtTile: (col, row) => officeState.getSeatAtTile(col, row),
-          getSeat: (seatId) => officeState.seats.get(seatId),
-          getCharacter: (id) => officeState.characters.get(id),
-        });
+        canvas.style.cursor =
+          onOpenScreen && screenMonitorAt(pos.deviceX, pos.deviceY) !== null
+            ? 'zoom-in'
+            : computeNormalModeCursor({
+                hitId,
+                petId,
+                selectedAgentId: officeState.selectedAgentId,
+                tile,
+                getSeatAtTile: (col, row) => officeState.getSeatAtTile(col, row),
+                getSeat: (seatId) => officeState.seats.get(seatId),
+                getCharacter: (id) => officeState.characters.get(id),
+              });
       }
       officeState.hoveredAgentId = hitId;
     },
@@ -724,6 +730,13 @@ export function OfficeCanvas({
       const pos = screenToWorld(clientX, clientY);
       if (!pos) return;
 
+      // A live screen on a desk (or over a character): show it large.
+      const screenId = onOpenScreen ? screenMonitorAt(pos.deviceX, pos.deviceY) : null;
+      if (screenId !== null) {
+        onOpenScreen?.(screenId);
+        return;
+      }
+
       const hitId = officeState.getCharacterAt(pos.worldX, pos.worldY);
       if (hitId !== null) {
         // Dismiss any active bubble on click
@@ -811,7 +824,17 @@ export function OfficeCanvas({
       // Nothing selected: a click on the floor walks your own character there.
       walkMeTo(clientX, clientY);
     },
-    [officeState, onClick, screenToWorld, screenToTile, tapSelectsFirst, panRef, zoom, walkMeTo],
+    [
+      officeState,
+      onClick,
+      screenToWorld,
+      screenToTile,
+      tapSelectsFirst,
+      panRef,
+      zoom,
+      walkMeTo,
+      onOpenScreen,
+    ],
   );
 
   const handleClick = useCallback(

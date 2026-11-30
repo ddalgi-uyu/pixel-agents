@@ -32,6 +32,8 @@ const STR: Record<string, Record<Lang, string>> = {
   editYou: { en: 'Change your session or name', 'zh-TW': '更改你的 session 或名字' },
   edit: { en: 'Edit', 'zh-TW': '編輯' },
   cancel: { en: 'Cancel', 'zh-TW': '取消' },
+  close: { en: 'Close', 'zh-TW': '關閉' },
+  screenEnded: { en: 'This screen is no longer being shared.', 'zh-TW': '這個畫面已停止分享。' },
   pickLater: { en: 'Pick your character', 'zh-TW': '選擇你的角色' },
 };
 

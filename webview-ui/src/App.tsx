@@ -13,6 +13,7 @@ import { IntroBubble } from './components/IntroBubble.js';
 import { LanguageToggle } from './components/LanguageToggle.js';
 import { LoadingScene } from './components/LoadingScene.js';
 import { MigrationNotice } from './components/MigrationNotice.js';
+import { ScreenViewer } from './components/ScreenViewer.js';
 import { SettingsModal } from './components/SettingsModal.js';
 import { SpeechBar } from './components/SpeechBar.js';
 import { TerminalDrawer } from './components/TerminalDrawer.js';
@@ -220,6 +221,9 @@ function App() {
   // "Edit": the picker re-opened over a claimed character, pre-filled with
   // its session, name and look; Cancel leaves everything as it was.
   const [editingMe, setEditingMe] = useState(false);
+  // The character whose live screen is shown large (clicked its desk monitor).
+  const [screenViewId, setScreenViewId] = useState<number | null>(null);
+  const closeScreenView = useCallback(() => setScreenViewId(null), []);
   const chooseMe = useCallback(
     (id: number | null, name?: string, palette?: number | null) => {
       if (id === null) {
@@ -733,6 +737,7 @@ function App() {
         activeAreaLabel={activeAreaLabel}
         tapSelectsFirst={isMobile}
         meId={meId}
+        onOpenScreen={setScreenViewId}
       />
 
       {!isDebugMode ? (
@@ -1127,6 +1132,14 @@ function App() {
           onOpenAgent={mobileShell.openAgent}
           statusFor={terminalDrawer.statusFor}
           onSearch={setConversationSearch}
+        />
+      )}
+
+      {screenViewId !== null && (
+        <ScreenViewer
+          agentId={screenViewId}
+          getOfficeState={getOfficeState}
+          onClose={closeScreenView}
         />
       )}
 

@@ -1198,6 +1198,23 @@ export class OfficeState {
     ch.contextReported = true;
   }
 
+  /** The PC at a character's desk (its seat's workstation), for drawing its
+   *  live screen there. null when its seat has no PC. */
+  private deskScreenOf(ch: Character): Character['deskScreen'] {
+    const pcUid = ch.seatId ? this.seatWorkstations.get(ch.seatId) : undefined;
+    if (!pcUid) return null;
+    const pc = this.layout.furniture.find((f) => f.uid === pcUid);
+    const entry = pc ? getCatalogEntry(pc.type) : undefined;
+    if (!pc || !entry) return null;
+    return {
+      x: pc.col * TILE_SIZE,
+      y: pc.row * TILE_SIZE,
+      w: entry.sprite[0]?.length ?? TILE_SIZE,
+      // Only the front PC's screen faces the viewer (its pixels: DESK_PC_SCREEN).
+      front: pc.type.startsWith('PC_FRONT'),
+    };
+  }
+
   /** Update an agent's live screen thumbnail (Feature B); empty string clears it. */
   setAgentScreen(id: number, image: string, app?: string): void {
     const ch = this.characters.get(id);
@@ -1237,6 +1254,7 @@ export class OfficeState {
 
     const toDelete: number[] = [];
     for (const ch of this.characters.values()) {
+      ch.deskScreen = ch.screenImage ? this.deskScreenOf(ch) : null;
       tickBlink(ch, dt, ch.state === CharacterState.TYPE);
       const effect = advanceMatrixEffect(ch, dt);
       if (effect !== 'none') {

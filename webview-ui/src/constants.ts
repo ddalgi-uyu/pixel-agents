@@ -91,13 +91,11 @@ export const SELECTION_HIGHLIGHT_COLOR = '#007fd4';
 // Live screens: an agent's desk view drawn in its desk PC's screen
 /** The front PC sprite's screen, in its own pixels (PC_FRONT_*.png, 16×32). */
 export const DESK_PC_SCREEN = { x: 3, y: 5, w: 10, h: 5 } as const;
-/** The side PC's visible sliver of screen (PC_SIDE.png; mirrored for :left). */
-export const DESK_PC_SIDE_SCREEN = { x: 6, y: 4, w: 3, h: 4 } as const;
 export const DESK_PC_SPRITE_H = 32;
-/** Height of the DOM status/name label stack above a character, in CSS px —
- *  canvas drawings (monitor, speech) clear this fixed amount, not a zoom-scaled
- *  one, so they sit just above the label at every zoom. */
-export const CHARACTER_LABEL_CLEARANCE_CSS_PX = 46;
+/** Height of the DOM name label (one row: name + usage bar) above a character,
+ *  in CSS px — the speech bubble clears this fixed amount, not a zoom-scaled
+ *  one, so it sits just above the label at every zoom. */
+export const CHARACTER_LABEL_CLEARANCE_CSS_PX = 30;
 
 // Custom speech bubbles (polish)
 export const SPEECH_DURATION_SEC = 6;

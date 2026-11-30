@@ -24,7 +24,8 @@ export function SpeechBar({
   getOfficeState: () => OfficeState;
   /** CSS px from the viewport's bottom edge. */
   bottom: number;
-  onChangeCharacter: () => void;
+  /** Shows an Edit button (phone: there is no toolbar to hold it). */
+  onChangeCharacter?: () => void;
 }): React.JSX.Element | null {
   const t = useT();
   const [text, setText] = useState('');
@@ -88,13 +89,15 @@ export function SpeechBar({
       <button style={btn} onClick={say}>
         {t('say')}
       </button>
-      <button
-        style={{ ...btn, background: 'var(--color-btn-bg)', color: 'var(--color-text)' }}
-        title={t('changeCharacter')}
-        onClick={onChangeCharacter}
-      >
-        ✎ {t('edit')}
-      </button>
+      {onChangeCharacter && (
+        <button
+          style={{ ...btn, background: 'var(--color-btn-bg)', color: 'var(--color-text)' }}
+          title={t('changeCharacter')}
+          onClick={onChangeCharacter}
+        >
+          ✎ {t('edit')}
+        </button>
+      )}
     </div>
   );
 }

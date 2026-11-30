@@ -4,7 +4,6 @@ import {
   CHARACTER_HIT_HEIGHT,
   CHARACTER_SITTING_OFFSET_PX,
   DESK_PC_SCREEN,
-  DESK_PC_SIDE_SCREEN,
   DISMISS_BUBBLE_FAST_FADE_SEC,
   FURNITURE_ANIM_INTERVAL_SEC,
   GREETER_ID,
@@ -1227,18 +1226,10 @@ export class OfficeState {
     const pc = this.layout.furniture.find((f) => f.uid === pcUid);
     const entry = pc ? getCatalogEntry(pc.type) : undefined;
     if (!pc || !entry) return null;
-    // The screen's pixels in the PC sprite: the front PC's faces the viewer,
-    // a side PC shows a sliver of its screen (mirrored for the left variant),
-    // a back PC none.
-    const spriteW = entry.sprite[0]?.length ?? TILE_SIZE;
-    let r: { x: number; y: number; w: number; h: number } | null = null;
-    if (pc.type.startsWith('PC_FRONT')) r = DESK_PC_SCREEN;
-    else if (pc.type.startsWith('PC_SIDE')) {
-      r = pc.type.endsWith(':left')
-        ? { ...DESK_PC_SIDE_SCREEN, x: spriteW - DESK_PC_SIDE_SCREEN.x - DESK_PC_SIDE_SCREEN.w }
-        : DESK_PC_SIDE_SCREEN;
-    }
-    if (!r) return null;
+    // Only a PC whose screen faces the viewer shows the agent's view; side and
+    // back PCs show nothing.
+    if (!pc.type.startsWith('PC_FRONT')) return null;
+    const r = DESK_PC_SCREEN;
     return { x: pc.col * TILE_SIZE + r.x, y: pc.row * TILE_SIZE + r.y, w: r.w, h: r.h };
   }
 

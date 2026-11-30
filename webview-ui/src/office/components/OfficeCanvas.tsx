@@ -722,8 +722,11 @@ export function OfficeCanvas({
       if (meId === null || !officeState.characters.has(meId)) return false;
       const tile = screenToTile(clientX, clientY);
       if (!tile) return false;
-      // A chair: sit down there (your own, or a free one).
-      const seatId = officeState.getSeatAtTile(tile.col, tile.row);
+      // A chair: sit down there (your own, or a free one). A chair's sprite
+      // reaches up over the tile above it, so a click there counts too.
+      const seatId =
+        officeState.getSeatAtTile(tile.col, tile.row) ??
+        officeState.getSeatAtTile(tile.col, tile.row + 1);
       if (seatId) {
         if (officeState.characters.get(meId)?.seatId === seatId) {
           officeState.sendToSeat(meId);

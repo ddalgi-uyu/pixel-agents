@@ -704,7 +704,8 @@ function App() {
         meName={meName}
         getOfficeState={getOfficeState}
         bottom={bottom}
-        onChangeCharacter={() => setEditingMe(true)}
+        // Desktop has it beside Settings in the toolbar; the phone has no toolbar.
+        onChangeCharacter={isMobile ? () => setEditingMe(true) : undefined}
       />
     </>
   );
@@ -929,6 +930,7 @@ function App() {
           terminalAvailable={terminalAvailable}
           terminalUnavailableReason={terminalUnavailableReason}
           onLaunch={launchIntoDirectory}
+          onEditMe={isBrowserRuntime && meId !== null ? () => setEditingMe(true) : undefined}
         />
       )}
 

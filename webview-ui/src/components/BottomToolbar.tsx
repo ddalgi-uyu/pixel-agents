@@ -3,6 +3,7 @@ import type { Directory } from '../hooks/useExtensionMessages.js';
 import { useHoverPin } from '../hooks/useHoverPin.js';
 import { popClass, usePresence } from '../hooks/usePresence.js';
 import { useRosterLaunch } from '../hooks/useRosterLaunch.js';
+import { useT } from '../i18n.js';
 import { isBrowserRuntime } from '../runtime.js';
 import { CharacterRow } from './CharacterPicker.js';
 import { LaunchDrawer } from './LaunchDrawer.js';
@@ -32,6 +33,9 @@ interface BottomToolbarProps {
   /** A Directory picked from the + drawer: launch into it (wearing `palette`
    *  when a character was picked first). */
   onLaunch: (directory: Directory, palette?: number) => void;
+  /** Standalone, once you picked your character: change your session, name
+   *  or look (the Who-are-you picker, pre-filled). Absent = no button. */
+  onEditMe?: () => void;
 }
 
 /** Every toolbar button's height: the labelled ones' natural height (26 px
@@ -55,7 +59,9 @@ export function BottomToolbar({
   terminalAvailable,
   terminalUnavailableReason,
   onLaunch,
+  onEditMe,
 }: BottomToolbarProps) {
+  const t = useT();
   // Standalone can launch agents whenever the server has a working PTY. When it
   // doesn't, show the button disabled with the reason rather than hiding it —
   // silently missing UI reads as a bug, and the cause (a native module that
@@ -235,6 +241,17 @@ export function BottomToolbar({
             icon="settings"
           >
             Settings
+          </Button>
+        )}
+        {onEditMe && (
+          <Button
+            variant="default"
+            onClick={onEditMe}
+            title={t('editYou')}
+            className={`${ROW_HEIGHT} press-juice`}
+            icon="pencil"
+          >
+            {t('myCharacter')}
           </Button>
         )}
       </div>

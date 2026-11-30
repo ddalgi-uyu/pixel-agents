@@ -34,7 +34,7 @@ Claude Code is supported today; Codex, Gemini, Cursor, and others are on the roa
 ## Features
 
 - **One agent, one character** — every agent terminal gets its own animated character
-- **Share an office with friends over your LAN** (this fork) — everyone runs their own Claude Code on their own machine; your character joins one shared office labelled by your computer, with an optional live thumbnail of your focused window and custom speech. [Jump to setup](#share-an-office-with-your-friends-lan-multiplayer-)
+- **Multi-user office over your LAN** (this fork): everyone runs their own Claude Code on their own machine and joins one shared office. Pick your session, walk, sit, chat with emoji, and watch each agent's work on its desk monitor. [Jump to setup](#multi-user-office-share-one-office-with-your-friends-lan-)
 - **Live activity tracking** — characters animate based on what the agent is actually doing (writing, reading, running commands). Sub-agents and teammates show up as their own characters
 - **Notifications** — speech bubbles, plus optional chimes, when an agent needs input or permission or finishes its turn
 - **Office layout editor** — design your office with floors, walls, furniture, and named Areas; layouts are saved across windows, export as JSON, and take external asset packs
@@ -114,113 +114,119 @@ The printed URL carries a `?token=`. Without it you can watch the office in a so
 
 Only devices on your tailnet can reach it.
 
-## Share an office with your friends (LAN multiplayer) ✨
+## Multi-user office: share one office with your friends (LAN) ✨
 
-> Added in this fork. Everyone runs their **own** Claude Code on their **own** machine (your chats stay private) — only your character's activity, a live thumbnail of your focused window, and anything you choose to "say" are shared. You all appear together in one office.
+> Added in this fork. Everyone runs their **own** Claude Code on their **own** machine, and every session appears as a character in one shared office. Only activity events are sent to the host: what your agent is doing, which tool it is using, and whatever you choose to say. Your chats stay on your machine.
 
-### 1. Host — start the shared office
-
-On one machine (the host), on your Wi-Fi/LAN:
-
-```bash
-node dist/cli.js --host 0.0.0.0 --port 3100 --allowed-host <your-lan-ip>
-# (or: npx pixel-agents --host 0.0.0.0 --port 3100 --allowed-host <your-lan-ip>)
+```
+ friend A (claude) ──hook──┐
+ friend B (claude) ──hook──┼──►  host: office server :3100  ◄── browsers (anyone on the LAN)
+ host     (claude) ──hook──┘
 ```
 
-Then:
+### 1. Host: start the shared office
 
-1. Open the printed `http://<your-lan-ip>:3100/?token=…` URL.
-2. In **Settings**, turn on **Watch All Sessions** (so friends' agents are allowed in).
-3. Share two things with your friends: the **office URL** (`http://<your-lan-ip>:3100`) and the **token** (the `?token=` value).
-
-> ⚠️ The token lets anyone run commands as the host — only share it with friends you trust, on a network you trust.
-
-### 2. Friends — join the office
-
-Each friend, on their **own** machine:
+Pick one machine that stays on, on the same Wi-Fi/LAN as everyone else. You need Node 20+ and Python 3.
 
 ```bash
-# one-time: install the Pixel Agents hook (so Claude Code activity is detected)
-npx pixel-agents            # open it once, approve the hook, then you can close it
+git clone https://github.com/ddalgi-uyu/pixel-agents.git
+cd pixel-agents
+bash tools/start-office.sh          # PORT=3200 bash tools/start-office.sh for another port
+```
 
-# point your Claude Code at the host's office:
+The script builds on first run, turns on **Watch All Sessions** so friends' agents are allowed in, starts the server on your LAN IP, and prints:
+
+```
+Open it:   http://192.168.x.x:3100/?token=…
+
+Give friends these two lines (privately — the token grants full control):
+  PIXEL_AGENTS_OFFICE=http://192.168.x.x:3100
+  PIXEL_AGENTS_OFFICE_TOKEN=…
+```
+
+Re-run it any time to restart. A restart clears who has claimed which character; each browser re-claims on reload.
+
+> ⚠️ **The token is a password for the host machine.** Send it only to people you trust, over a private channel, and never commit or post it. If the office port must not be reachable, don't run it on public Wi-Fi.
+
+### 2. Friends: join the office
+
+Each friend does this once, on their own machine (Node 20+):
+
+```bash
+git clone https://github.com/ddalgi-uyu/pixel-agents.git
+cd pixel-agents
+npm install && npm run asyncapi:generate && node esbuild.js && npm run build:webview
+node dist/cli.js            # opens a local office once: approve the hook, then Ctrl+C
+```
+
+Use this fork rather than `npx pixel-agents`: the hook from the npm package doesn't know how to report to a remote office.
+
+Then add the two lines from the host to your shell profile (`~/.bashrc`, `~/.zshrc`, …) so every terminal has them:
+
+```bash
 export PIXEL_AGENTS_OFFICE="http://<host-lan-ip>:3100"
 export PIXEL_AGENTS_OFFICE_TOKEN="<token from the host>"
-
-# now just use Claude Code as normal — your character appears in the host's office,
-# labelled by your computer's name:
-claude
 ```
 
-Open the office URL in a browser to watch everyone. Your character animates as your agent works (typing, reading, waiting).
+Open a new terminal and use Claude Code as usual (`claude`). Your session appears in the host's office within a few seconds.
 
-#### Easiest: let your Claude Code set it up for you
-
-You don't have to run the steps by hand — paste the prompt below into your own Claude Code. Fill in the **office URL** and **token** your host gives you privately (they're per-session secrets, so they're not in this file):
+**Shortcut:** paste this into your own Claude Code and let it do the steps:
 
 ```text
-Please set me up to join a shared Pixel Agents office on my friend's machine, following the
-"Share an office with your friends (LAN multiplayer)" section of this README:
-https://github.com/ddalgi-uyu/pixel-agents/blob/feat/lan-multiplayer-screens/README.md
-
-Connection details (from my host):
-  PIXEL_AGENTS_OFFICE=<office URL, e.g. http://192.168.31.191:3100>
-  PIXEL_AGENTS_OFFICE_TOKEN=<token>
-
-Do the one-time hook install (npx pixel-agents, approve the hook), export those two env vars in
-my shell, and start tools/pixel_screen_capture.py so my focused window shows on my character.
-Then tell me to run `claude` and confirm I should appear in their office.
+Set me up to join a shared Pixel Agents office, following the "Multi-user office" section of
+https://github.com/ddalgi-uyu/pixel-agents/blob/main/README.md
+  PIXEL_AGENTS_OFFICE=<office URL from my host>
+  PIXEL_AGENTS_OFFICE_TOKEN=<token from my host>
+Clone and build the fork, install the hook, add both variables to my shell profile,
+then tell me to open a new terminal and run `claude`.
 ```
 
-> The LAN-multiplayer tools (`tools/pixel_screen_capture.py`, `tools/say.py`) live in this fork,
-> so the link points at it. If this README is on a different fork/branch, use that URL instead.
+### 3. Get in: open the office in a browser
 
-### 3. Show your screen (optional)
+Everyone (host and friends) opens `http://<host-lan-ip>:3100/?token=<token>` in a browser. Phones work too.
 
-Stream a small live thumbnail of your **focused window** to your character's "monitor" — plus an app badge (e.g. `💻 code`, `🤖 isaac`):
+1. **Who are you?** Pick your character. The list only offers Claude Code sessions that are running right now; several sessions in the same folder are numbered. Type the name you want shown above your head. The browser remembers your choice.
+2. **Walk:** click any floor tile and your character walks there.
+3. **Sit:** click a chair (or the tile just above it) to walk over and sit down.
+4. **Talk:** type in the chat box at the bottom and press Enter. A speech bubble pops over your character. 😊 opens the emoji picker.
+5. **Change who you are:** the **Me** button next to **Settings** in the bottom toolbar reopens the picker, so you can switch session or rename yourself. On a phone it's the **Edit** button next to the chat box.
+6. **Language:** switch between English and 中文 in the top bar. The usage bars are there too.
 
-```bash
-python3 tools/pixel_screen_capture.py
-```
+### What you see in the office
 
-Only the focused window is sent, downscaled, about once a second. Needs Python 3; on Linux it uses `ffmpeg` + `xprop`/`xwininfo`, on Windows/macOS `pip install pillow`.
+- **Name and usage on one row** above each character.
+- **Desk monitors show each agent's work:** the file it is editing or reading, the command it runs and its output, the page it fetches. Between tasks the monitor shows the session's terminal log. Only monitors facing you show this. Click a monitor to read it full size.
+- **Nobody's real screen is shown.** The monitor is built from the agent's own activity, never from a screen capture. It is sent only to browsers that opened the office with the token.
+- Characters animate as their agents work (typing, reading, waiting for you).
 
-**Show the app your agent is driving, not whatever you're looking at.** By default it captures your *focused* window — but if you're watching the office in a browser, that's what friends see. Instead, give it the apps your agent works in; the monitor **follows whichever is open/active** (Isaac Sim → Blender → …) and labels it, ignoring the office:
+Known limits: where your character walks is shown only in your own browser, not synced to other viewers. Friends' desks show what each tool was asked to do (file, command, URL) but not command output, because only the host can read its own transcripts.
 
-```bash
-PIXEL_AGENTS_CAPTURE_MATCH="isaac,blender,unreal,code" python3 tools/pixel_screen_capture.py
-```
-
-Comma-separated, in priority order. Linux/X11; the window must be visible (not fully covered). Falls back to the focused window if none are open.
-
-### 4. Say something (optional)
-
-Make your character speak a custom line (shows in a speech bubble for a few seconds):
+### Say something from the terminal (optional)
 
 ```bash
 python3 tools/say.py "shipping the demo, back in 20!"
 python3 tools/say.py ""      # clear it
 ```
 
-Both tools read the same `PIXEL_AGENTS_OFFICE` / `PIXEL_AGENTS_OFFICE_TOKEN` env vars and auto-detect your current Claude session.
-
-**Or just type in the office.** In the browser there's a little chat box at the bottom: click your own character once to claim it (**This is me** — remembered per browser), then type and press Enter to pop a bubble over your head. No terminal needed.
-
 ### Reference
 
-| Env var | Used by | Meaning |
-| --- | --- | --- |
-| `PIXEL_AGENTS_OFFICE` | hook, capture, say | The host office URL, e.g. `http://192.168.31.191:3100` |
-| `PIXEL_AGENTS_OFFICE_TOKEN` | hook, capture, say | The host server's token |
-| `PIXEL_AGENTS_SESSION` | capture, say | Claude session id to attach to (default: your newest session) |
-| `PIXEL_AGENTS_CAPTURE_MATCH` | capture | Pin capture to a window by title/class substring (e.g. your terminal) instead of the focused window |
+| Env var                     | Used by                 | Meaning                                                      |
+| --------------------------- | ----------------------- | ------------------------------------------------------------ |
+| `PIXEL_AGENTS_OFFICE`       | hook, say               | The host office URL, e.g. `http://192.168.31.191:3100`       |
+| `PIXEL_AGENTS_OFFICE_TOKEN` | hook, say               | The host server's token                                      |
+| `PIXEL_AGENTS_SESSION`      | say                     | Claude session id to speak as (default: your newest session) |
+| `PORT`                      | `tools/start-office.sh` | Office port (default 3100)                                   |
 
-| Endpoint | Purpose |
-| --- | --- |
-| `POST /api/screen` `{sessionId, image, app?}` | Live window thumbnail (Bearer auth) |
+| Endpoint                            | Purpose                            |
+| ----------------------------------- | ---------------------------------- |
 | `POST /api/say` `{sessionId, text}` | Custom speech bubble (Bearer auth) |
 
-Everything else (wandering, waiting bubbles, context gauges) already works per agent.
+### Troubleshooting
+
+- **My character doesn't appear.** In the terminal running `claude`, check `echo $PIXEL_AGENTS_OFFICE` prints the host URL. Check the host is reachable: `curl http://<host-lan-ip>:3100/api/health`. Make sure you installed the hook from this fork (step 2). Restart `claude` after changing the variables.
+- **My session isn't in the "Who are you?" list.** Only sessions that are running right now are listed. Start `claude` (or send it a prompt), then reopen the picker.
+- **The office won't connect or shows no one.** The URL needs `?token=…`. The token changes only if the host deletes `~/.pixel-agents/standalone-token`.
+- **The host restarted and I'm a stranger again.** Reload the page; your browser re-claims your character.
 
 ## Customizing the Office
 

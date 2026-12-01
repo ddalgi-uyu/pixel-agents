@@ -240,6 +240,9 @@ components:
         repeat:
           type: integer
           description: Server-assigned copy of its character the agent is (0 = the character as drawn, n = its nth repeat, which the office draws with its clothes in the nth repeat colour).
+        host:
+          type: string
+          description: The computer the session runs on (its hooks' hostname, else the office's own). A browser treats one computer's sessions as one person's.
         seatId:
           type: string
           description: >-
@@ -1588,6 +1591,9 @@ components:
         seatId:
           type: string
           description: The chair to sit in (col/row is its tile). Omitted = just walk there.
+        instant:
+          type: boolean
+          description: Place it there at once instead of walking (the user's character moved to another of their sessions).
 
     PetWalk:
       description: A pet's move, from the office that leads the pets (petLeader).
@@ -2147,6 +2153,9 @@ components:
           type: integer
         seatId:
           type: string
+        host:
+          type: string
+          description: The computer the session runs on (see agentCreated.host).
 
     SeatAssignment:
       description: |

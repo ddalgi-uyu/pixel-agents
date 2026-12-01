@@ -16,6 +16,8 @@ export interface ExistingAgentMeta {
   palette?: number;
   repeat?: number;
   seatId?: string;
+  /** The computer the session runs on. */
+  host?: string;
 }
 
 /** An agent buffered until the layout (and its seats) has been built. */

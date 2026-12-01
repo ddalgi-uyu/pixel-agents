@@ -151,7 +151,7 @@ export async function createHttpServer(options: HttpServerOptions): Promise<Http
 // ── Dev-only synthetic agents (PIXEL_AGENTS_DEV=1) ───────────────
 // Lets development/verification inject a character without a live Claude Code
 // session: POST /api/dev/spawn {name?, idle?} creates an agent and animates it;
-// POST /api/dev/despawn {id} removes it. Never registered in normal runs.
+// POST /api/dev/status {id, active} starts/ends its turn; POST /api/dev/despawn {id} removes it. Never registered in normal runs.
 let devAgentCounter = 900000;
 
 function registerDevRoute(app: FastifyInstance, options: HttpServerOptions): void {
@@ -186,6 +186,19 @@ function registerDevRoute(app: FastifyInstance, options: HttpServerOptions): voi
       status: 'Editing dev.ts',
     });
     return { ok: true, id };
+  });
+
+  // {id, active}: start or end a synthetic agent's turn.
+  app.post('/api/dev/status', async (request) => {
+    const body = (request.body ?? {}) as Record<string, unknown>;
+    const id = Number(body['id']);
+    if (!Number.isFinite(id) || !store.has(id)) return { ok: false };
+    store.broadcast({
+      type: 'agentStatus',
+      id,
+      status: body['active'] === true ? 'active' : 'waiting',
+    });
+    return { ok: true };
   });
 
   app.post('/api/dev/despawn', async (request) => {

@@ -98,6 +98,8 @@ export interface AgentMove {
   col: number;
   row: number;
   seatId?: string;
+  /** Place it there at once (the user's character moved to another session). */
+  instant?: boolean;
 }
 
 export class OfficeState {
@@ -958,6 +960,7 @@ export class OfficeState {
     const ch = this.characters.get(id);
     if (ch) {
       const turnEnded = !active && ch.isActive;
+      if (active && !ch.isActive) this.activeSince.set(id, Date.now());
       ch.isActive = active;
       // Only a turn that just ended stands the agent up: one already at rest
       // (restored, or told again on a reconnect) keeps resting.
@@ -1429,6 +1432,77 @@ export class OfficeState {
   /** Moves for characters not created yet, applied (placed) when they appear. */
   private pendingWalks = new Map<number, AgentMove>();
 
+  /** The computer each agent's session runs on (agentCreated / existingAgents `host`). */
+  private agentHosts = new Map<number, string>();
+  /** When each agent last started working (ms), to tell which is busiest. */
+  private activeSince = new Map<number, number>();
+  /** The next report of my character places it at once (handOver). */
+  private reportInstant = false;
+
+  setAgentHost(id: number, host: string | undefined): void {
+    if (host) this.agentHosts.set(id, host);
+  }
+
+  /**
+   * The session my character should move to: another session on the same
+   * computer as `meId` that is working while `meId` is not, and that nobody
+   * else plays (the one that started working last). null = stay.
+   */
+  busierSessionThan(meId: number, candidates: readonly number[]): number | null {
+    const me = this.characters.get(meId);
+    const host = this.agentHosts.get(meId);
+    if (!me || me.isActive || host === undefined) return null;
+    let best: number | null = null;
+    let bestAt = -Infinity;
+    for (const id of candidates) {
+      if (id === meId || this.claimedAgentIds.has(id)) continue;
+      const ch = this.characters.get(id);
+      if (!ch || ch.isSubagent || !ch.isActive || this.agentHosts.get(id) !== host) continue;
+      const at = this.activeSince.get(id) ?? 0;
+      if (at > bestAt) {
+        best = id;
+        bestAt = at;
+      }
+    }
+    return best;
+  }
+
+  /**
+   * My character moves to another of my sessions: the new one takes the old
+   * one's place and chair (they swap chairs), so it looks like the same person
+   * carrying on, and it is placed there at once in every office.
+   */
+  handOver(fromId: number, toId: number): void {
+    const from = this.characters.get(fromId);
+    const to = this.characters.get(toId);
+    if (!from || !to || fromId === toId) return;
+    if (from.seatId && from.seatId !== to.seatId) {
+      const toSeat = to.seatId;
+      to.seatId = from.seatId;
+      from.seatId = toSeat;
+    }
+    to.tileCol = from.tileCol;
+    to.tileRow = from.tileRow;
+    to.x = from.x;
+    to.y = from.y;
+    to.dir = from.dir;
+    to.path = [];
+    to.moveProgress = 0;
+    to.holdSec = 0;
+    to.frame = 0;
+    to.frameTimer = 0;
+    const seat = to.seatId ? this.seats.get(to.seatId) : undefined;
+    const seated =
+      from.state === CharacterState.TYPE &&
+      !!seat &&
+      seat.seatCol === to.tileCol &&
+      seat.seatRow === to.tileRow;
+    to.state = seated ? CharacterState.TYPE : CharacterState.IDLE;
+    if (seated) to.dir = seat.facingDir;
+    this.reportInstant = true;
+    this.rebuildFurnitureInstances();
+  }
+
   /** This browser's character, and where to report its moves (the transport). */
   setMe(id: number | null, onMove: ((move: AgentMove) => void) | null): void {
     this.meId = id;
@@ -1538,7 +1612,9 @@ export class OfficeState {
     const key = `${move.col},${move.row},${move.seatId ?? ''}`;
     if (key === this.lastMyMove) return;
     this.lastMyMove = key;
-    this.onMyMove({ id: ch.id, ...move });
+    const instant = this.reportInstant;
+    this.reportInstant = false;
+    this.onMyMove({ id: ch.id, ...move, ...(instant ? { instant: true } : {}) });
   }
 
   /** A move from the office (agentWalked): follow it. `instant` = place it there now. */

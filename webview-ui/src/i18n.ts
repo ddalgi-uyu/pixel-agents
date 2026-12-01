@@ -70,6 +70,10 @@ const STR: Record<string, Record<Lang, string>> = {
     'zh-TW': '目前沒有進行中的 session — 在你的電腦執行 `claude`，它就會出現在這裡。',
   },
   yourSession: { en: 'Your Claude session', 'zh-TW': '你的 Claude session' },
+  followBusy: {
+    en: 'Follow my busiest session (on this computer)',
+    'zh-TW': '自動跟著我最忙的 session（同一台電腦）',
+  },
   editYou: { en: 'Change your session or name', 'zh-TW': '更改你的 session 或名字' },
   edit: { en: 'Edit', 'zh-TW': '編輯' },
   newAgent: { en: 'New agent', 'zh-TW': '新增 agent' },

@@ -3,6 +3,7 @@ import { repeatFor, rosterPick } from '../../core/src/paletteUtils.js';
 import type { HookProvider } from '../../core/src/provider.js';
 import { resendAgentActivity } from './agentActivityResend.js';
 import { buildAgentDiagnostics } from './agentDiagnostics.js';
+import { agentHost } from './agentMessages.js';
 import type { AgentRuntime } from './agentRuntime.js';
 import type { AgentStateStore } from './agentStateStore.js';
 import type { LoadedAssets, LoadedCharacterSprites, LoadedPetSprites } from './assetLoader.js';
@@ -337,12 +338,16 @@ export function handleClientMessage(
         if (name) claimedAgentNames.set(id, name);
         else if (hasName) claimedAgentNames.delete(id);
         // Chosen look: wear that cast character, in the next free clothes
-        // colour if someone else already wears it.
+        // colour if someone else on the map already wears it. Only claimed
+        // characters are on the map: the session a user just moved on from
+        // is not, so the same person keeps their clothes.
         const palette = msg.palette as number | undefined;
         if (typeof palette === 'number' && palette >= 0 && palette < getPaletteCount()) {
           const agent = store.get(id)!;
           const worn = [...store]
-            .filter(([aid, a]) => aid !== id && typeof a.palette === 'number')
+            .filter(
+              ([aid, a]) => aid !== id && claimedAgentIds.has(aid) && typeof a.palette === 'number',
+            )
             .map(([, a]) => ({ palette: a.palette!, repeat: a.repeat ?? 0 }));
           agent.palette = palette;
           agent.repeat = repeatFor(palette, worn);
@@ -876,7 +881,10 @@ function handleWebviewReady(send: WsSend, ctx: ClientMessageContext): void {
   const directoryNames: Record<number, string> = {};
   const externalAgents: Record<number, boolean> = {};
   const persistedSeats = adapter?.loadSeats() ?? {};
-  const agentMeta: Record<number, { palette?: number; repeat?: number; seatId?: string }> = {};
+  const agentMeta: Record<
+    number,
+    { palette?: number; repeat?: number; seatId?: string; host?: string }
+  > = {};
   for (const [id, agent] of store) {
     agentIds.push(id);
     if (agent.directoryName) {
@@ -890,6 +898,7 @@ function handleWebviewReady(send: WsSend, ctx: ClientMessageContext): void {
       palette: agent.palette,
       repeat: agent.repeat,
       seatId: persisted?.seatId,
+      host: agentHost(agent),
     };
   }
   // Before the agents, so their cards appear in order rather than reshuffle.

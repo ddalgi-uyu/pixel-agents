@@ -15,6 +15,8 @@ export function WhoAreYou({
   agentIds,
   getOfficeState,
   initial,
+  followBusy,
+  onFollowBusy,
   onPick,
   onSkip,
 }: {
@@ -22,6 +24,9 @@ export function WhoAreYou({
   getOfficeState: () => OfficeState;
   /** Editing an existing pick: start from it, and Skip becomes Cancel. */
   initial?: { sessionId: number | null; name: string; palette: number | null };
+  /** Move my character to whichever of my sessions is working (App). */
+  followBusy: boolean;
+  onFollowBusy: (on: boolean) => void;
   onPick: (id: number, name: string, palette: number | null) => void;
   onSkip: () => void;
 }): React.JSX.Element | null {
@@ -133,6 +138,24 @@ export function WhoAreYou({
                 ))}
               </div>
             )}
+            <label
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: 8,
+                marginBottom: 12,
+                color: 'var(--color-text)',
+                fontSize: 15,
+                cursor: 'pointer',
+              }}
+            >
+              <input
+                type="checkbox"
+                checked={followBusy}
+                onChange={(e) => onFollowBusy(e.target.checked)}
+              />
+              {t('followBusy')}
+            </label>
             {/* Choose a look: the cast's characters as mug shots. */}
             <div style={heading}>{t('chooseLook')}</div>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 14 }}>

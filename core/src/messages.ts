@@ -121,6 +121,7 @@ export interface AgentCreated {
   isExternal?: boolean;
   palette?: number;
   repeat?: number;
+  host?: string;
   seatId?: string;
 }
 
@@ -146,6 +147,7 @@ export interface AgentSeatMeta {
   palette?: number;
   repeat?: number;
   seatId?: string;
+  host?: string;
 }
 
 export interface AgentStatus {
@@ -293,12 +295,12 @@ export interface FurnitureLibraryItem {
 export interface AgentDeskView {
   type: 'agentDeskView';
   id: number;
-  kind: AnonymousSchema_109;
+  kind: AnonymousSchema_111;
   title: string;
   lines: string[];
 }
 
-export type AnonymousSchema_109 = 'file' | 'command' | 'web' | 'terminal';
+export type AnonymousSchema_111 = 'file' | 'command' | 'web' | 'terminal';
 
 export interface ClaimedAgents {
   type: 'claimedAgents';
@@ -831,6 +833,7 @@ export interface AgentWalk {
   col: number;
   row: number;
   seatId?: string;
+  instant?: boolean;
 }
 
 export interface PetWalk {

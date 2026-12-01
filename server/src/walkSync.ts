@@ -26,15 +26,23 @@ const latest = new Map<number, AgentWalk>();
 const driverOf = new Map<number, object>();
 
 /** A move a client sent, checked; null when malformed. */
-export function parseAgentWalk(msg: Record<string, unknown>): (AgentWalk & { id: number }) | null {
-  const { id, col, row, seatId } = msg;
+export function parseAgentWalk(
+  msg: Record<string, unknown>,
+): (AgentWalk & { id: number; instant?: boolean }) | null {
+  const { id, col, row, seatId, instant } = msg;
   const tile = (v: unknown): v is number =>
     Number.isInteger(v) && (v as number) >= 0 && (v as number) < MAX_TILE;
   if (!Number.isInteger(id) || !tile(col) || !tile(row)) return null;
   if (seatId !== undefined && (typeof seatId !== 'string' || seatId.length > MAX_SEAT_ID_LEN)) {
     return null;
   }
-  return { id: id as number, col, row, ...(seatId !== undefined ? { seatId } : {}) };
+  return {
+    id: id as number,
+    col,
+    row,
+    ...(seatId !== undefined ? { seatId } : {}),
+    ...(instant === true ? { instant: true } : {}),
+  };
 }
 
 /**
@@ -43,11 +51,11 @@ export function parseAgentWalk(msg: Record<string, unknown>): (AgentWalk & { id:
  */
 export function recordAgentWalk(
   connection: object,
-  walk: AgentWalk & { id: number },
+  walk: AgentWalk & { id: number; instant?: boolean },
   store: AgentStateStore,
 ): boolean {
   if (!store.has(walk.id)) return false;
-  const { id, ...move } = walk;
+  const { id, instant, ...move } = walk;
   latest.set(id, move);
   let changed = driverOf.get(id) !== connection;
   // One connection drives one character: switching characters frees the old one.
@@ -58,7 +66,7 @@ export function recordAgentWalk(
     }
   }
   driverOf.set(id, connection);
-  store.broadcast({ type: 'agentWalked', id, ...move });
+  store.broadcast({ type: 'agentWalked', id, ...move, ...(instant ? { instant: true } : {}) });
   return changed;
 }
 

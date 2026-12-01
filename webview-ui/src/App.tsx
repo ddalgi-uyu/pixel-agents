@@ -70,6 +70,8 @@ import { useUsageBridge } from './usage/useUsageBridge.js';
 // Game state lives outside React — updated imperatively by message handlers
 const officeStateRef = { current: null as OfficeState | null };
 const editorState = new EditorState();
+/** How often the office checks whether my character should move to a busier session of mine. */
+const FOLLOW_BUSY_CHECK_MS = 1500;
 
 // Test-only observability hooks (message/sound logs, addAgent wrapper, selectAgent).
 // Installed only under the e2e harness so they never patch prototypes or grow
@@ -276,6 +278,29 @@ function App() {
       });
     }
   }, [meId, cardAgents, chooseMe]);
+  // Follow my busiest session: when my character's session is resting and
+  // another of mine (same computer) is working, my character moves to that one
+  // and takes over its spot, so it always shows what I'm busy with.
+  const [followBusy, setFollowBusyState] = useState<boolean>(
+    () => localStorage.getItem('pixelAgentsFollowBusy') !== '0',
+  );
+  const setFollowBusy = useCallback((on: boolean) => {
+    localStorage.setItem('pixelAgentsFollowBusy', on ? '1' : '0');
+    setFollowBusyState(on);
+  }, []);
+  useEffect(() => {
+    if (!isBrowserRuntime || meId === null || !followBusy) return;
+    const timer = setInterval(() => {
+      const os = getOfficeState();
+      const next = os.busierSessionThan(meId, pickableAgents);
+      if (next === null) return;
+      const look = storedPalette() ?? os.characters.get(meId)?.palette ?? null;
+      os.handOver(meId, next);
+      transport.send({ type: 'saveAgentSeats', seats: os.getPersistableSeats() });
+      chooseMe(next, sessionStorage.getItem('pixelAgentsMeName') ?? undefined, look);
+    }, FOLLOW_BUSY_CHECK_MS);
+    return () => clearInterval(timer);
+  }, [meId, followBusy, pickableAgents, chooseMe]);
   // Skipping the picker hides it for this browser session; 💬 reopens it.
   const [meSkipped, setMeSkipped] = useState<boolean>(
     () => isBrowserRuntime && sessionStorage.getItem('pixelAgentsMeSkipped') === '1',
@@ -666,6 +691,8 @@ function App() {
                 }
               : undefined
           }
+          followBusy={followBusy}
+          onFollowBusy={setFollowBusy}
           onPick={(id, name, palette) => {
             chooseMe(id, name, palette);
             setEditingMe(false);

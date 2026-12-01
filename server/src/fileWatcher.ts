@@ -1084,6 +1084,7 @@ export function adoptExternalSessionFromHook(
     }
     if (adoptedAgent) {
       adoptedAgent.sessionId = sessionId;
+      if (sourceHost) adoptedAgent.host = sourceHost;
       adoptedAgent.hookDelivered = true;
       onAgentCreated?.(adoptedAgent);
     }
@@ -1104,6 +1105,7 @@ export function adoptExternalSessionFromHook(
       hooksOnly: true,
       lastDataAt: Date.now(),
       directoryName,
+      host: sourceHost,
     });
     assignPaletteIfNeeded(agent, agents);
     agents.set(id, agent);

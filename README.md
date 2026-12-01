@@ -224,8 +224,9 @@ Everyone (host and friends) opens `http://<host-lan-ip>:3100/?token=<token>` in 
 2. **Walk:** click any floor tile and your character walks there.
 3. **Sit:** click a chair (or the tile just above it) to walk over and sit down.
 4. **Talk:** type in the chat box at the bottom and press Enter. A speech bubble pops over your character. 😊 opens the emoji picker.
-5. **Change who you are:** the **Me** button next to **Settings** in the bottom toolbar reopens the picker, so you can switch session or rename yourself. On a phone it's the **Edit** button next to the chat box.
-6. **Language:** switch between English and 中文 in the top bar. The usage bars are there too.
+5. **Several sessions? Your character follows the busy one.** With **Follow my busiest session** ticked in the picker (on by default), when the session you picked is resting and another of your sessions on the same computer starts working, your character moves to that one. It keeps its spot, chair and look, so it always shows what you're busy with. While a session is working, its character stays at its desk and doesn't wander. Untick the box to stay on the session you picked.
+6. **Change who you are:** the **Me** button next to **Settings** in the bottom toolbar reopens the picker, so you can switch session or rename yourself. On a phone it's the **Edit** button next to the chat box.
+7. **Language:** switch between English and 中文 in the top bar. The usage bars are there too.
 
 ### What you see in the office
 

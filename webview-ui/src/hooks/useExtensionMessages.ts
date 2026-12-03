@@ -31,6 +31,7 @@ import type { DeskView, OfficeLayout, ToolActivity } from '../office/types.js';
 import { setWallSprites } from '../office/wallTiles.js';
 import { isBrowserRuntime, isE2E } from '../runtime.js';
 import { transport } from '../transport/index.js';
+import { reloadIfNewBuild } from '../transport/newBuildReload.js';
 import { onReconnect } from '../transport/onReconnect.js';
 import { handleUsageMessage } from '../usage/usageStore.js';
 
@@ -964,6 +965,8 @@ export function useExtensionMessages(
     const unsubscribeReconnect = onReconnect(transport, () => {
       resyncPending = true;
       transport.send({ type: 'webviewReady' });
+      // The office restarted on newer code: load it (newBuildReload).
+      if (isBrowserRuntime) void reloadIfNewBuild(() => isEditDirty?.() ?? false);
     });
     return () => {
       unsubscribe();

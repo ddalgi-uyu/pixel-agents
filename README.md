@@ -158,6 +158,28 @@ Send those two lines to each friend. Re-run the script any time to restart. A re
 
 **Firewall:** friends must be able to reach port 3100 on your machine. On Ubuntu with `ufw` on: `sudo ufw allow 3100/tcp`. On macOS, allow incoming connections for `node` when asked. On Windows, allow Node.js on private networks when asked.
 
+In Claude Code, opened in this repo, you can also type `/start-office` and Claude runs the script for you.
+
+**Day to day (host):**
+
+| To                                | Run                                                                                                              |
+| --------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| See if the office is running      | `curl http://127.0.0.1:3100/api/health` (prints `{"status":"ok",…}`)                                             |
+| Get the token again               | `cat ~/.pixel-agents/standalone-token`                                                                           |
+| Restart (also after an IP change) | `bash tools/start-office.sh`                                                                                     |
+| Stop                              | `pkill -f dist/cli.js`                                                                                           |
+| Read the log                      | `tail -f office.log` (emptied on every start)                                                                    |
+| Update to the latest code         | `git pull && npm install && npm run asyncapi:generate && node esbuild.js && npm run build:webview`, then restart |
+
+Open tabs reload themselves when the office restarts on a newer build.
+
+**Show your own screen on your character (optional):** needs Python 3, plus `ffmpeg` on Linux or `pip install pillow` on Windows/macOS.
+
+```bash
+PIXEL_AGENTS_OFFICE=http://127.0.0.1:3100 PIXEL_AGENTS_OFFICE_TOKEN="$(cat ~/.pixel-agents/standalone-token)" \
+  python3 tools/pixel_screen_capture.py
+```
+
 ### 2. Friends: join the office
 
 Each friend needs git, Node 20+ and Claude Code on their own machine, on the same network as the host. Do this once:
@@ -261,6 +283,8 @@ python3 tools/say.py ""      # clear it
 
 ### Troubleshooting
 
+- **The script says "Server didn't come up".** Read `office.log`. Another program may hold port 3100: try `PORT=3200 bash tools/start-office.sh`.
+- **The host's IP changed** (new Wi-Fi, new lease). Re-run `bash tools/start-office.sh` and send friends the new `PIXEL_AGENTS_OFFICE` line.
 - **`curl …/api/health` fails or hangs.** You're not reaching the host. Check you're on the same network (not a guest Wi-Fi, which often keeps devices apart), the IP is right, the host's office is running, and the host's firewall allows port 3100.
 - **My character doesn't appear.** In the terminal running `claude`, check `echo $PIXEL_AGENTS_OFFICE` prints the host URL (PowerShell: `echo $env:PIXEL_AGENTS_OFFICE`). Open a new terminal after setting the variables, and restart `claude`. Make sure step c installed the hook: `~/.pixel-agents/hooks/claude-hook.js` should exist. Your character appears after Claude's first tool call, not at startup.
 - **My session isn't in the "Who are you?" list.** Only sessions that are running right now are listed. Start `claude`, send it a prompt, then reopen the picker with **Me**.
